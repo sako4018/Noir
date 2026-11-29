@@ -11,6 +11,9 @@ enum NoirColor {
     static let textSecondary = adaptive(dark: 0x8E8E93, light: 0x5B6478)
     static let accent        = adaptive(dark: 0x2F6BFF, light: 0x1A4FB0)
     static let income        = adaptive(dark: 0x9BF0B8, light: 0x1E7F53)
+    /// PROPOSED, not yet approved: losses in the stock simulator.
+    static let loss          = adaptive(dark: 0xFF8A80, light: 0xB3261E)
+    static let divider       = adaptive(dark: 0x2A2A2E, light: 0xE2E5EC)
 
     private static func adaptive(dark: UInt32, light: UInt32) -> Color {
         Color(UIColor { traits in
