@@ -136,10 +136,11 @@ final class MarketSimulator {
     }
 
     private static func makeHistory(endingAt price: Double, kind: AssetKind) -> [Double] {
-        let volatility = kind == .etf ? 0.006 : 0.015
+        // Same step size as live ticks, so the made-up past and live prices look alike.
+        let volatility = kind == .etf ? 0.0015 : 0.004
         var values = [price]
-        for _ in 0..<59 {
-            let previous = values[0] / (1 + Double.random(in: -volatility...volatility) + 0.0008)
+        for _ in 0..<119 {
+            let previous = values[0] / (1 + Double.random(in: -volatility...volatility) + 0.0001)
             values.insert((previous * 100).rounded() / 100, at: 0)
         }
         return values
