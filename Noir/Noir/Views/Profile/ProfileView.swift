@@ -17,25 +17,19 @@ struct ProfileView: View {
 
     private var mainAccount: Account? { accounts.first { $0.kind == .main } }
     private var investingAccount: Account? { accounts.first { $0.kind == .investing } }
-
-    private var initials: String {
-        let letters = userName.split(separator: " ").prefix(2).compactMap { $0.first }
-        let text = String(letters).uppercased()
-        return text.isEmpty ? "?" : text
-    }
+    private var unreadCount: Int { notifications.filter { !$0.isRead }.count }
+    private var currentAppearance: Appearance { Appearance(rawValue: appearanceRaw) ?? .dark }
+    private var memberYear: String { String(Calendar.current.component(.year, from: Date())) }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirColor.background.ignoresSafeArea()
-                BackgroundLines().ignoresSafeArea()
+                NoirSpotlight()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
                         header
-                        themeSection
                         moneySection
-                        privacySection
-                        notificationsSection
+                        settingsSection
                         resetSection
                         Text("Noir · всичко е симулирано")
                             .font(NoirFont.secondary)
@@ -47,6 +41,9 @@ struct ProfileView: View {
                 }
             }
             .navigationTitle("Профил")
+            .navigationDestination(for: ProfileRoute.self) { _ in
+                NotificationsListView()
+            }
             .sheet(isPresented: $showNameSheet) {
                 NameEditSheet(name: $userName)
             }
@@ -66,138 +63,207 @@ struct ProfileView: View {
     }
 
     private var header: some View {
-        Button { showNameSheet = true } label: {
-            VStack(spacing: 12) {
-                Text(initials)
-                    .font(NoirFont.amount)
-                    .foregroundStyle(.white)
-                    .frame(width: 96, height: 96)
-                    .background(NoirColor.accent, in: Circle())
+        VStack(spacing: 6) {
+            MetalMonogram(letter: userName, size: 76)
+                .padding(.bottom, 4)
+            Button { showNameSheet = true } label: {
                 HStack(spacing: 8) {
                     Text(userName)
-                        .font(NoirFont.screenTitle)
+                        .font(.custom(NoirFont.family, size: 28).weight(.light))
                         .foregroundStyle(NoirColor.textPrimary)
                     Image(systemName: "pencil")
+                        .font(.system(size: 13))
                         .foregroundStyle(NoirColor.textSecondary)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Име: \(userName). Промени")
+            CapsCaption(text: "Член от \(memberYear)")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Име: \(userName). Промени")
-    }
-
-    private var themeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Тема")
-            Picker("Тема", selection: $appearanceRaw) {
-                ForEach(Appearance.allCases) { item in
-                    Text(item.title).tag(item.rawValue)
-                }
-            }
-            .pickerStyle(.segmented)
-        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
     }
 
     private var moneySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Моите пари")
-            SurfaceCard {
-                if let mainAccount {
-                    moneyRow(title: "Основна сметка", account: mainAccount)
+        VStack(alignment: .leading, spacing: 0) {
+            CapsCaption(text: "Моите пари").padding(.bottom, 6)
+            line
+            if let mainAccount {
+                moneyRow(title: "Основна сметка", account: mainAccount)
+                line
+            }
+            if let investingAccount {
+                moneyRow(title: "За инвестиции", account: investingAccount)
+                line
+            }
+            if mainAccount == nil && investingAccount == nil {
+                Text("Няма сметки.")
+                    .font(NoirFont.secondary)
+                    .foregroundStyle(NoirColor.textSecondary)
+                    .padding(.vertical, 12)
+            }
+        }
+    }
+
+    private var settingsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CapsCaption(text: "Настройки").padding(.bottom, 6)
+            line
+            Menu {
+                Picker("Тема", selection: $appearanceRaw) {
+                    ForEach(Appearance.allCases) { item in
+                        Text(item.title).tag(item.rawValue)
+                    }
                 }
-                if mainAccount != nil, investingAccount != nil {
-                    Divider().overlay(NoirColor.divider)
+            } label: {
+                HStack {
+                    Text("Тема")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                    Spacer()
+                    Text(currentAppearance.title)
+                        .font(NoirFont.secondary)
+                        .foregroundStyle(NoirColor.textSecondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11))
+                        .foregroundStyle(NoirColor.textSecondary)
                 }
-                if let investingAccount {
-                    moneyRow(title: "Пари за инвестиции", account: investingAccount)
-                }
-                if mainAccount == nil && investingAccount == nil {
-                    Text("Няма сметки.")
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Тема: \(currentAppearance.title)")
+            line
+            Toggle(isOn: $privacyLockOn) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Скривай сумите при излизане")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                    Text("Показват се само с Face ID")
                         .font(NoirFont.secondary)
                         .foregroundStyle(NoirColor.textSecondary)
                 }
             }
+            .tint(NoirColor.accent)
+            .frame(minHeight: 48)
+            .padding(.vertical, 4)
+            line
+            NavigationLink(value: ProfileRoute.notifications) {
+                HStack {
+                    Text("Известия")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                    Spacer()
+                    Text(unreadCount > 0 ? "\(unreadCount) нови" : "Няма нови")
+                        .font(NoirFont.secondary)
+                        .foregroundStyle(unreadCount > 0 ? NoirColor.accent : NoirColor.textSecondary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12))
+                        .foregroundStyle(NoirColor.textSecondary)
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            line
         }
     }
 
-    private var privacySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Поверителност")
-            SurfaceCard {
-                Toggle(isOn: $privacyLockOn) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Скривай сумите при излизане")
-                            .font(NoirFont.body)
-                            .foregroundStyle(NoirColor.textPrimary)
-                        Text("Показват се отново само с Face ID.")
-                            .font(NoirFont.secondary)
-                            .foregroundStyle(NoirColor.textSecondary)
-                    }
-                }
-                .tint(NoirColor.accent)
-                .frame(minHeight: 44)
-            }
-        }
+    private var line: some View {
+        Rectangle().fill(NoirColor.divider).frame(height: 1)
     }
 
     private func moneyRow(title: String, account: Account) -> some View {
         Button { editingAccount = account } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(NoirFont.body)
-                        .foregroundStyle(NoirColor.textPrimary)
-                    Text(MoneyFormat.privacy(MoneyFormat.amount(account.balance, currency: account.currency), hidden: hideBalances))
-                        .font(NoirFont.secondary)
-                        .monospacedDigit()
-                        .foregroundStyle(NoirColor.textSecondary)
-                }
+                Text(title)
+                    .font(NoirFont.body)
+                    .foregroundStyle(NoirColor.textPrimary)
                 Spacer()
+                Text(MoneyFormat.privacy(MoneyFormat.amount(account.balance, currency: account.currency), hidden: hideBalances))
+                    .font(NoirFont.body)
+                    .monospacedDigit()
+                    .foregroundStyle(NoirColor.textSecondary)
                 Image(systemName: "pencil")
+                    .font(.system(size: 13))
                     .foregroundStyle(NoirColor.textSecondary)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(MoneyFormat.privacy(MoneyFormat.amount(account.balance, currency: account.currency), hidden: hideBalances)). Промени")
     }
 
-    private var notificationsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Известия",
-                          actionTitle: notifications.contains { !$0.isRead } ? "Прочети всички" : nil) {
-                for item in notifications { item.isRead = true }
-                try? context.save()
-            }
-            if notifications.isEmpty {
-                EmptyStateView(systemImage: "bell", title: "Няма известия",
-                               message: "Когато има нещо ново, ще го видиш тук.")
-            } else {
-                SurfaceCard {
-                    ForEach(notifications) { item in
-                        Button {
-                            item.isRead = true
-                            try? context.save()
-                        } label: {
-                            notificationRow(item)
+    private var resetSection: some View {
+        Button { showResetDialog = true } label: {
+            Text("Започни отначало")
+                .font(NoirFont.secondary.weight(.semibold))
+                .foregroundStyle(NoirColor.loss)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private enum ProfileRoute: Hashable { case notifications }
+
+/// Notifications list, pushed from the Профил tab.
+private struct NotificationsListView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \AppNotification.date, order: .reverse) private var notifications: [AppNotification]
+
+    var body: some View {
+        ZStack {
+            NoirSpotlight()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        CapsCaption(text: "Известия")
+                        Spacer()
+                        if notifications.contains(where: { !$0.isRead }) {
+                            UnderlineAction(title: "Прочети всички", isPrimary: true) {
+                                for item in notifications { item.isRead = true }
+                                try? context.save()
+                            }
                         }
-                        .buttonStyle(.plain)
-                        if item.id != notifications.last?.id {
-                            Divider().overlay(NoirColor.divider)
+                    }
+                    .padding(.bottom, 6)
+                    if notifications.isEmpty {
+                        Text("Няма известия. Когато има нещо ново, ще го видиш тук.")
+                            .font(NoirFont.secondary)
+                            .foregroundStyle(NoirColor.textSecondary)
+                            .padding(.vertical, 16)
+                    } else {
+                        Rectangle().fill(NoirColor.divider).frame(height: 1)
+                        ForEach(notifications) { item in
+                            Button {
+                                item.isRead = true
+                                try? context.save()
+                            } label: {
+                                notificationRow(item)
+                            }
+                            .buttonStyle(.plain)
+                            Rectangle().fill(NoirColor.divider).frame(height: 1)
                         }
                     }
                 }
+                .padding(.horizontal, NoirLayout.screenMargin)
+                .padding(.vertical, 16)
             }
         }
+        .navigationTitle("Известия")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func notificationRow(_ item: AppNotification) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Circle()
                 .fill(item.isRead ? Color.clear : NoirColor.accent)
-                .frame(width: 10, height: 10)
-                .padding(.top, 6)
+                .frame(width: 8, height: 8)
+                .padding(.top, 7)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(NoirFont.body.weight(item.isRead ? .regular : .semibold))
@@ -211,22 +277,11 @@ struct ProfileView: View {
             }
             Spacer()
         }
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(item.isRead ? "" : "Докосни, за да отбележиш като прочетено")
-    }
-
-    private var resetSection: some View {
-        Button { showResetDialog = true } label: {
-            Text("Започни отначало")
-                .font(NoirFont.body.weight(.semibold))
-                .foregroundStyle(NoirColor.loss)
-                .frame(maxWidth: .infinity)
-                .frame(height: NoirLayout.buttonHeight)
-                .background(NoirColor.tile, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -242,14 +297,17 @@ private struct NameEditSheet: View {
             TextField("Име", text: $draft)
                 .font(NoirFont.section)
                 .foregroundStyle(NoirColor.textPrimary)
-                .padding(.horizontal, 16)
-                .frame(height: NoirLayout.buttonHeight)
-                .background(NoirColor.tile, in: RoundedRectangle(cornerRadius: NoirLayout.tileRadius))
-            PrimaryButton(title: "Запази",
-                          isEnabled: !draft.trimmingCharacters(in: .whitespaces).isEmpty) {
+                .frame(minHeight: 48)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(NoirColor.divider).frame(height: 1)
+                }
+            let canSave = !draft.trimmingCharacters(in: .whitespaces).isEmpty
+            UnderlineAction(title: "Запази", isPrimary: true) {
                 name = draft.trimmingCharacters(in: .whitespaces)
                 dismiss()
             }
+            .disabled(!canSave)
+            .opacity(canSave ? 1 : 0.4)
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
@@ -283,7 +341,9 @@ private struct BalanceEditSheet: View {
                     .foregroundStyle(NoirColor.loss)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            PrimaryButton(title: "Запази", isEnabled: (value ?? -1) >= 0) { save() }
+            UnderlineAction(title: "Запази", isPrimary: true) { save() }
+                .disabled((value ?? -1) < 0)
+                .opacity((value ?? -1) >= 0 ? 1 : 0.4)
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
