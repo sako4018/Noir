@@ -35,7 +35,7 @@ struct CardsView: View {
                                 }
                             }
                             .tabViewStyle(.page(indexDisplayMode: .always))
-                            .frame(height: 250)
+                            .frame(height: (UIScreen.main.bounds.width - 40) / PlatinumCard.aspect + 50)
 
                             if let card = selectedCard {
                                 CardControls(card: card, save: save) { showDetails = true }

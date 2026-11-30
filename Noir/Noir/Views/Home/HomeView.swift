@@ -4,6 +4,8 @@ import SwiftData
 struct HomeView: View {
     @Query private var accounts: [Account]
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @Query private var cards: [Card]
+    @AppStorage("userName") private var userName = "Потребител"
 
     @State private var sheetKind: TransferKind?
 
@@ -23,8 +25,24 @@ struct HomeView: View {
                             .font(NoirFont.screenTitle)
                             .foregroundStyle(NoirColor.textPrimary)
 
-                        BalanceCard(title: "Общо салдо", amount: totalEUR,
-                                    footnote: "\(accounts.count) сметки")
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Общо салдо · \(accounts.count) сметки")
+                                .font(NoirFont.secondary)
+                                .foregroundStyle(NoirColor.textSecondary)
+                            Text(MoneyFormat.amount(totalEUR))
+                                .font(NoirFont.amount)
+                                .monospacedDigit()
+                                .foregroundStyle(NoirColor.textPrimary)
+                                .contentTransition(.numericText())
+                        }
+
+                        if let card = cards.first(where: { !$0.isVirtual }) ?? cards.first {
+                            PlatinumCard(number: CardNumber.full(for: card),
+                                         holder: CardNumber.holderName(userName),
+                                         expiry: card.expiry,
+                                         tier: card.isVirtual ? "VIRTUAL" : "PLATINUM",
+                                         isFrozen: card.isFrozen)
+                        }
 
                         HStack(spacing: 8) {
                             ForEach(TransferKind.allCases) { kind in

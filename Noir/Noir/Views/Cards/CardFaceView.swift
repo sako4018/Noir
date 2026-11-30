@@ -1,46 +1,16 @@
 import SwiftUI
 
-/// One bank card in the pager.
+/// One bank card in the pager: the approved Noir Platinum design.
 struct CardFaceView: View {
     let card: Card
+    @AppStorage("userName") private var userName = "Потребител"
 
     var body: some View {
-        ZStack {
-            VStack(alignment: .leading) {
-                HStack {
-                    NoirWordmark(height: 15)
-                    Spacer()
-                    Text(card.isVirtual ? "Виртуална" : "Метална")
-                        .font(NoirFont.label)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.black.opacity(0.35), in: Capsule())
-                }
-                Spacer()
-                Text(card.name)
-                    .font(NoirFont.secondary)
-                Text("•••• \(card.last4)")
-                    .font(NoirFont.section)
-                    .monospacedDigit()
-                Text(card.expiry)
-                    .font(NoirFont.secondary)
-                    .monospacedDigit()
-            }
-            .foregroundStyle(.white)
-            .padding(22)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-
-            if card.isFrozen {
-                Color.black.opacity(0.55)
-                Image(systemName: "snowflake")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(.white)
-            }
-        }
-        .frame(height: 200)
-        .background(NoirCardBackground())
-        .clipShape(RoundedRectangle(cornerRadius: NoirLayout.cardRadius))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(card.name), \(card.isVirtual ? "виртуална" : "метална"), завършваща на \(card.last4)\(card.isFrozen ? ", замразена" : "")")
+        PlatinumCard(number: CardNumber.full(for: card),
+                     holder: CardNumber.holderName(userName),
+                     expiry: card.expiry,
+                     tier: card.isVirtual ? "VIRTUAL" : "PLATINUM",
+                     isFrozen: card.isFrozen)
+            .padding(.horizontal, 2)
     }
 }

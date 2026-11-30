@@ -5,24 +5,8 @@ struct CardDetailsSheet: View {
     let card: Card
     @State private var revealed = false
 
-    /// Stable fake number built from the card id and last4 (not a real number).
-    private var fullNumber: String {
-        let digits = card.id.uuidString.unicodeScalars
-            .compactMap { Int(String($0), radix: 16) }
-            .map { String($0 % 10) }
-            .joined()
-        let head = String(digits.prefix(12))
-        let all = head + card.last4
-        return stride(from: 0, to: 16, by: 4).map { i -> String in
-            let start = all.index(all.startIndex, offsetBy: i)
-            return String(all[start..<all.index(start, offsetBy: 4)])
-        }.joined(separator: " ")
-    }
-
-    private var cvv: String {
-        let sum = card.last4.compactMap { $0.wholeNumberValue }.reduce(0, +)
-        return String(format: "%03d", (sum * 37 + 101) % 1000)
-    }
+    private var fullNumber: String { CardNumber.full(for: card) }
+    private var cvv: String { CardNumber.cvv(for: card) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
