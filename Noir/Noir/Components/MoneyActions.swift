@@ -39,12 +39,49 @@ struct MoneyActions: View {
         Button { onSelect(kind) } label: {
             Image(systemName: kind.symbol)
                 .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(NoirColor.textPrimary)
-                .frame(width: 46, height: 46)
-                .overlay(Circle().strokeBorder(NoirColor.textSecondary.opacity(0.45), lineWidth: 1))
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RevealCircleStyle(title: kind.title))
         .accessibilityLabel(kind.title)
+    }
+}
+
+/// Small circle button: while the finger is down (or the pointer hovers on iPad/Mac) it lights
+/// up and its name appears above it (requested 2026-11-30).
+private struct RevealCircleStyle: ButtonStyle {
+    let title: String
+    @State private var isHovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let active = configuration.isPressed || isHovering
+        configuration.label
+            .foregroundStyle(active ? Color(red: 0.11, green: 0.11, blue: 0.13) : NoirColor.textPrimary)
+            .frame(width: 46, height: 46)
+            .background {
+                Circle()
+                    .fill(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.66)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .opacity(active ? 1 : 0)
+            }
+            .overlay(Circle().strokeBorder(active ? Color.white.opacity(0.6)
+                                           : NoirColor.textSecondary.opacity(0.45), lineWidth: 1))
+            .shadow(color: .white.opacity(active ? 0.25 : 0), radius: 10)
+            .scaleEffect(active ? 1.08 : 1)
+            .overlay(alignment: .top) {
+                Text(title)
+                    .font(NoirFont.label.weight(.semibold))
+                    .foregroundStyle(NoirColor.textPrimary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .fixedSize()
+                    .offset(y: -34)
+                    .opacity(active ? 1 : 0)
+                    .scaleEffect(active ? 1 : 0.8, anchor: .bottom)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(Circle())
+            .onHover { isHovering = $0 }
+            .animation(.snappy(duration: 0.18), value: active)
+            .sensoryFeedback(.selection, trigger: configuration.isPressed) { _, pressed in pressed }
     }
 }
