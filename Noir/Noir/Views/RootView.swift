@@ -39,6 +39,13 @@ struct RootView: View {
                 }
             }
             .tint(NoirColor.accent)
+            .task {
+                // Recurring buys and price orders run in the background on every tab.
+                while !Task.isCancelled {
+                    AutomationProcessor.run(context: context)
+                    try? await Task.sleep(for: .seconds(3))
+                }
+            }
         }
     }
 }

@@ -60,10 +60,56 @@ final class Trade {
     }
 }
 
+/// Automatic purchase: buys for a fixed EUR amount every week or month (simulated time).
+@Model
+final class RecurringBuy {
+    var id: UUID
+    var symbol: String
+    var amountEUR: Double
+    var frequencyRaw: String   // "week" or "month"
+    var nextDate: Date
+    var isActive: Bool
+
+    var isWeekly: Bool { frequencyRaw == "week" }
+
+    init(symbol: String, amountEUR: Double, frequencyRaw: String, nextDate: Date, isActive: Bool = true) {
+        self.id = UUID()
+        self.symbol = symbol
+        self.amountEUR = amountEUR
+        self.frequencyRaw = frequencyRaw
+        self.nextDate = nextDate
+        self.isActive = isActive
+    }
+}
+
+/// Buy when the price falls to the target, or sell when it rises to the target.
+@Model
+final class PriceOrder {
+    var id: UUID
+    var symbol: String
+    var isBuy: Bool
+    var targetPrice: Double
+    var quantity: Double
+    var createdAt: Date
+    var isFilled: Bool
+    var filledAt: Date?
+
+    init(symbol: String, isBuy: Bool, targetPrice: Double, quantity: Double, createdAt: Date = .now) {
+        self.id = UUID()
+        self.symbol = symbol
+        self.isBuy = isBuy
+        self.targetPrice = targetPrice
+        self.quantity = quantity
+        self.createdAt = createdAt
+        self.isFilled = false
+        self.filledAt = nil
+    }
+}
+
 /// All SwiftData model types, used to build the ModelContainer.
 enum NoirSchema {
     static let models: [any PersistentModel.Type] = [
         Account.self, Transaction.self, Card.self, Budget.self, SavingsGoal.self,
-        AppNotification.self, Holding.self, Trade.self
+        AppNotification.self, Holding.self, Trade.self, RecurringBuy.self, PriceOrder.self
     ]
 }
