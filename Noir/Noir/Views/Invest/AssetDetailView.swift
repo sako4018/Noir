@@ -40,8 +40,8 @@ struct AssetDetailView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(asset.change >= 0 ? NoirColor.income : NoirColor.loss)
                         }
-                        SpiralChart(values: slice(asset.history))
-                            .frame(height: 300)
+                        PriceChart(values: slice(asset.history))
+                            .frame(height: 260)
                         Picker("Период", selection: $range) {
                             Text("Ден").tag(0)
                             Text("Седмица").tag(1)

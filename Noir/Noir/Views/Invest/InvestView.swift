@@ -39,8 +39,8 @@ struct InvestView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         header
-                        SpiralChart(values: chartValues)
-                            .frame(height: 200)
+                        PriceChart(values: chartValues, showsAxis: false, allowsScrub: false)
+                            .frame(height: 160)
                         if !holdings.isEmpty {
                             section("Моите дялове") {
                                 ForEach(holdings) { holding in
