@@ -72,20 +72,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(hideBalances ? "Докосни, за да покажеш сумите" : "Докосни, за да скриеш сумите")
 
-                    HStack(spacing: 22) {
-                        ForEach(TransferKind.allCases) { kind in
-                            Button(kind.title) { sheetKind = kind }
-                                .font(NoirFont.secondary.weight(.semibold))
-                                .foregroundStyle(kind == .send ? NoirColor.accent : NoirColor.textPrimary)
-                                .padding(.bottom, 4)
-                                .overlay(alignment: .bottom) {
-                                    Rectangle()
-                                        .fill(kind == .send ? NoirColor.accent : NoirColor.textSecondary.opacity(0.5))
-                                        .frame(height: 1)
-                                }
-                                .frame(minHeight: 44)
-                        }
-                    }
+                    MoneyActions { sheetKind = $0 }
                     .padding(.top, 6)
 
                     Spacer(minLength: 0)
