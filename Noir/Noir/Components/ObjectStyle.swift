@@ -4,21 +4,11 @@ import SwiftUI
 // text actions with a line under them, metal letter circles, small spaced captions,
 // and a pull-up drawer at the bottom of the screen.
 
-/// Dark spotlight behind the content (light theme: plain background).
+/// Silk-lines background behind the content (dark: prototype look, light: plain background + dark lines).
 struct NoirSpotlight: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        Group {
-            if scheme == .dark {
-                RadialGradient(colors: [NoirColor.surface, NoirColor.background],
-                               center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 420)
-            } else {
-                NoirColor.background
-            }
-        }
-        .overlay { SilkBackground() }
-        .ignoresSafeArea()
+        SilkBackground()
+            .ignoresSafeArea()
     }
 }
 
