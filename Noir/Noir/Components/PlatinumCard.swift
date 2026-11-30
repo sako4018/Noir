@@ -96,13 +96,17 @@ struct PlatinumCard: View {
 
                     Spacer()
 
+                    // Same widened Marcellus as the name (approved 2026-11-30).
                     Text(number)
-                        .font(.system(size: w * 0.052, weight: .medium, design: .monospaced))
-                        .tracking(w * 0.002)
-                        .foregroundStyle(ink)
-                        .engraved()
+                        .font(.custom("Marcellus", size: w * 0.058))
+                        .tracking(w * 0.004)
+                        .monospacedDigit()
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: w * 0.87 / 1.2, alignment: .leading)
+                        .scaleEffect(x: 1.2, y: 1, anchor: .leading)
+                        .foregroundStyle(Color(red: 0.16, green: 0.17, blue: 0.19))
+                        .engraved()
 
                     HStack(alignment: .lastTextBaseline) {
                         Text(holder)
@@ -117,9 +121,10 @@ struct PlatinumCard: View {
                             .engraved()
                         Spacer()
                         Text(expiry)
-                            .font(.custom(NoirFont.family, size: w * 0.028).weight(.medium))
-                            .tracking(w * 0.004)
+                            .font(.custom("Marcellus", size: w * 0.036))
+                            .tracking(w * 0.006)
                             .foregroundStyle(ink.opacity(0.8))
+                            .engraved()
                     }
                     .padding(.top, w * 0.03)
                 }
