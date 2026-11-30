@@ -6,6 +6,12 @@ struct InvestView: View {
     @Query private var accounts: [Account]
     @Query(sort: \Trade.date, order: .reverse) private var trades: [Trade]
 
+    enum ListFilter: Hashable { case all, gainers, losers }
+    enum ChartRange: Hashable { case day, week, month }
+
+    @State private var filter: ListFilter = .all
+    @State private var range: ChartRange = .month
+
     private var market: MarketSimulator { MarketSimulator.shared }
     private var cashAccount: Account? { accounts.first { $0.kind == .investing } }
     private var cash: Double { cashAccount?.balance ?? 0 }
@@ -31,6 +37,62 @@ struct InvestView: View {
         }
     }
 
+    private var shownChartValues: [Double] {
+        let all = chartValues
+        switch range {
+        case .day: return Array(all.suffix(30))
+        case .week: return Array(all.suffix(60))
+        case .month: return all
+        }
+    }
+
+    private func filterTitle(_ f: ListFilter) -> String {
+        switch f {
+        case .all: return "Всички"
+        case .gainers: return "Топ ръст"
+        case .losers: return "Топ спад"
+        }
+    }
+
+    private func rangeTitle(_ r: ChartRange) -> String {
+        switch r {
+        case .day: return "Ден"
+        case .week: return "Седмица"
+        case .month: return "Месец"
+        }
+    }
+
+    @ViewBuilder
+    private var assetLists: some View {
+        FilterChips(options: [ListFilter.all, .gainers, .losers], title: filterTitle,
+                    selection: $filter, accessibilityPrefix: "Филтър за акции")
+        switch filter {
+        case .all:
+            section("Индексни фондове") {
+                ForEach(market.assets.filter { $0.kind == .etf }) { asset in
+                    NavigationLink(value: asset.symbol) { AssetRow(asset: asset) }
+                        .buttonStyle(.plain)
+                }
+            }
+            section("Акции") {
+                ForEach(market.assets.filter { $0.kind == .stock }) { asset in
+                    NavigationLink(value: asset.symbol) { AssetRow(asset: asset) }
+                        .buttonStyle(.plain)
+                }
+            }
+        case .gainers, .losers:
+            let sorted = market.assets.sorted {
+                filter == .gainers ? $0.changePercent > $1.changePercent : $0.changePercent < $1.changePercent
+            }
+            section(filter == .gainers ? "Топ ръст" : "Топ спад") {
+                ForEach(sorted) { asset in
+                    NavigationLink(value: asset.symbol) { AssetRow(asset: asset) }
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -39,8 +101,10 @@ struct InvestView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         header
-                        PriceChart(values: chartValues, showsAxis: false, allowsScrub: false)
+                        PriceChart(values: shownChartValues, showsAxis: false, allowsScrub: false)
                             .frame(height: 160)
+                        FilterChips(options: [ChartRange.day, .week, .month], title: rangeTitle,
+                                    selection: $range, small: true, accessibilityPrefix: "Период")
                         if !holdings.isEmpty {
                             section("Моите дялове") {
                                 ForEach(holdings) { holding in
@@ -53,18 +117,7 @@ struct InvestView: View {
                                 }
                             }
                         }
-                        section("Индексни фондове") {
-                            ForEach(market.assets.filter { $0.kind == .etf }) { asset in
-                                NavigationLink(value: asset.symbol) { AssetRow(asset: asset) }
-                                    .buttonStyle(.plain)
-                            }
-                        }
-                        section("Акции") {
-                            ForEach(market.assets.filter { $0.kind == .stock }) { asset in
-                                NavigationLink(value: asset.symbol) { AssetRow(asset: asset) }
-                                    .buttonStyle(.plain)
-                            }
-                        }
+                        assetLists
                         Text("Цените са симулирани")
                             .font(NoirFont.secondary)
                             .foregroundStyle(NoirColor.textSecondary)
@@ -76,6 +129,16 @@ struct InvestView: View {
                 }
             }
             .navigationTitle("Акции")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        AutomationListView()
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel("Автоматични покупки и поръчки")
+                }
+            }
             .navigationDestination(for: String.self) { symbol in
                 AssetDetailView(symbol: symbol)
             }
@@ -166,6 +229,7 @@ struct AssetRow: View {
                     .lineLimit(1)
             }
             Spacer()
+            Sparkline(values: asset.history)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(MoneyFormat.amount(asset.price))
                     .font(NoirFont.body)

@@ -8,6 +8,8 @@ struct AssetDetailView: View {
     @Query private var accounts: [Account]
     @State private var range = 0
     @State private var tradeIsBuy: Bool?
+    @State private var showRecurring = false
+    @State private var showOrder = false
 
     private var asset: Asset? { MarketSimulator.shared.asset(symbol) }
     private var owned: Double { holdings.first { $0.symbol == symbol }?.quantity ?? 0 }
@@ -60,6 +62,8 @@ struct AssetDetailView: View {
                             PrimaryButton(title: "Купи") { tradeIsBuy = true }
                             SecondaryButton(title: "Продай") { tradeIsBuy = false }
                         }
+                        SecondaryButton(title: "Автоматична покупка") { showRecurring = true }
+                        SecondaryButton(title: "Поръчка при цена") { showOrder = true }
                     }
                     .padding(.horizontal, NoirLayout.screenMargin)
                     .padding(.bottom, 32)
@@ -68,6 +72,28 @@ struct AssetDetailView: View {
         }
         .navigationTitle(symbol)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    AutomationListView()
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                }
+                .accessibilityLabel("Автоматизации")
+            }
+        }
+        .sheet(isPresented: $showRecurring) {
+            AutomationRecurringSheet(symbol: symbol)
+                .presentationDetents([.large])
+                .presentationBackground(NoirColor.sheet)
+                .presentationCornerRadius(NoirLayout.sheetRadius)
+        }
+        .sheet(isPresented: $showOrder) {
+            AutomationOrderSheet(symbol: symbol)
+                .presentationDetents([.large])
+                .presentationBackground(NoirColor.sheet)
+                .presentationCornerRadius(NoirLayout.sheetRadius)
+        }
         .sheet(item: Binding(
             get: { tradeIsBuy.map { TradeMode(isBuy: $0) } },
             set: { tradeIsBuy = $0?.isBuy }
