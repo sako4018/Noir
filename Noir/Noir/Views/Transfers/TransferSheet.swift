@@ -29,6 +29,9 @@ struct TransferSheet: View {
     let kind: TransferKind
 
     var body: some View {
-        Text(kind.title)   // placeholder, replaced by the Transfers screens
+        MoneySheetContent(kind: kind)
+            .presentationDetents(kind == .exchange || kind == .send ? [.large] : [.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(NoirLayout.sheetRadius)
     }
 }
