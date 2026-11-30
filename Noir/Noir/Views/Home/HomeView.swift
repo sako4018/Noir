@@ -1,6 +1,8 @@
 import SwiftUI
 import SwiftData
 
+/// Home, direction C "Предмет" (approved 2026-11-30): a pile of real-looking cards that move
+/// with the phone, the total balance, text actions, and movements in a pull-up drawer.
 struct HomeView: View {
     @Query private var accounts: [Account]
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
@@ -14,71 +16,60 @@ struct HomeView: View {
         accounts.reduce(0) { $0 + $1.balance * BankService.rate(from: $1.currency, to: "EUR") }
     }
 
+    /// Metal card first, then the rest.
+    private var orderedCards: [Card] {
+        cards.sorted { !$0.isVirtual && $1.isVirtual }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirColor.background.ignoresSafeArea()
-                BackgroundLines().ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        Text("Здравей")
-                            .font(NoirFont.screenTitle)
+                RadialGradient(colors: [NoirColor.surface, NoirColor.background],
+                               center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 420)
+                    .ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    if !orderedCards.isEmpty {
+                        CardStack(cards: orderedCards, holder: CardNumber.holderName(userName))
+                    }
+
+                    VStack(spacing: 2) {
+                        Text("ОБЩО САЛДО")
+                            .font(NoirFont.label)
+                            .tracking(2.4)
+                            .foregroundStyle(NoirColor.textSecondary)
+                        Text(MoneyFormat.amount(totalEUR))
+                            .font(.custom(NoirFont.family, size: 44, relativeTo: .largeTitle).weight(.light))
+                            .monospacedDigit()
                             .foregroundStyle(NoirColor.textPrimary)
+                            .contentTransition(.numericText())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                    .padding(.top, 18)
+                    .accessibilityElement(children: .combine)
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Общо салдо · \(accounts.count) сметки")
-                                .font(NoirFont.secondary)
-                                .foregroundStyle(NoirColor.textSecondary)
-                            Text(MoneyFormat.amount(totalEUR))
-                                .font(NoirFont.amount)
-                                .monospacedDigit()
-                                .foregroundStyle(NoirColor.textPrimary)
-                                .contentTransition(.numericText())
-                        }
-
-                        if let card = cards.first(where: { !$0.isVirtual }) ?? cards.first {
-                            PlatinumCard(number: CardNumber.full(for: card),
-                                         holder: CardNumber.holderName(userName),
-                                         expiry: card.expiry,
-                                         tier: card.isVirtual ? "VIRTUAL" : "PLATINUM",
-                                         isFrozen: card.isFrozen)
-                        }
-
-                        HStack(spacing: 8) {
-                            ForEach(TransferKind.allCases) { kind in
-                                QuickActionButton(title: kind.title, systemImage: kind.symbol,
-                                                  isPrimary: kind == .send) {
-                                    sheetKind = kind
+                    HStack(spacing: 22) {
+                        ForEach(TransferKind.allCases) { kind in
+                            Button(kind.title) { sheetKind = kind }
+                                .font(NoirFont.secondary.weight(.semibold))
+                                .foregroundStyle(kind == .send ? NoirColor.accent : NoirColor.textPrimary)
+                                .padding(.bottom, 4)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle()
+                                        .fill(kind == .send ? NoirColor.accent : NoirColor.textSecondary.opacity(0.5))
+                                        .frame(height: 1)
                                 }
-                            }
-                        }
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            SectionHeader(title: "Последни движения") // link added below
-                                .overlay(alignment: .trailing) {
-                                    NavigationLink("Виж всички") { AllTransactionsView() }
-                                        .font(NoirFont.secondary)
-                                        .foregroundStyle(NoirColor.textSecondary)
-                                }
-                            if transactions.isEmpty {
-                                EmptyStateView(systemImage: "tray", title: "Още няма движения",
-                                               message: "Тук ще се появят плащанията и преводите ти.")
-                            } else {
-                                ForEach(transactions.prefix(5)) { transaction in
-                                    NavigationLink {
-                                        TransactionDetailView(transaction: transaction)
-                                    } label: {
-                                        TransactionRow(transaction: transaction)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+                                .frame(minHeight: 44)
                         }
                     }
-                    .padding(.horizontal, NoirLayout.screenMargin)
-                    .padding(.top, 12)
-                    .padding(.bottom, 110) // room for the floating tab bar
+                    .padding(.top, 6)
+
+                    Spacer(minLength: 0)
                 }
+                .padding(.bottom, 200)
+
+                TransactionDrawer(transactions: transactions)
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $sheetKind) { TransferSheet(kind: $0) }
@@ -88,5 +79,5 @@ struct HomeView: View {
 
 #Preview {
     HomeView()
-        .modelContainer(for: [Account.self, Transaction.self], inMemory: true)
+        .modelContainer(for: NoirSchema.models, inMemory: true)
 }
