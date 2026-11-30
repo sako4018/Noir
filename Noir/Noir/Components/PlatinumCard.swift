@@ -98,19 +98,19 @@ struct PlatinumCard: View {
 
                     // Same widened Marcellus as the name (approved 2026-11-30).
                     Text(number)
-                        .font(.custom("Marcellus", size: w * 0.058))
+                        .font(.custom("Marcellus", size: w * 0.046))
                         .tracking(w * 0.004)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .frame(maxWidth: w * 0.87 / 1.2, alignment: .leading)
-                        .scaleEffect(x: 1.2, y: 1, anchor: .leading)
+                        .frame(maxWidth: w * 0.87 / 1.12, alignment: .leading)
+                        .scaleEffect(x: 1.12, y: 1, anchor: .leading)
                         .foregroundStyle(Color(red: 0.16, green: 0.17, blue: 0.19))
                         .engraved()
 
                     HStack(alignment: .lastTextBaseline) {
                         Text(holder)
-                            .font(.custom("Marcellus", size: w * 0.047))
+                            .font(.custom("Marcellus", size: w * 0.038))
                             .tracking(w * 0.002)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)   // long names shrink instead of hitting the date
@@ -121,7 +121,7 @@ struct PlatinumCard: View {
                             .engraved()
                         Spacer()
                         Text(expiry)
-                            .font(.custom("Marcellus", size: w * 0.036))
+                            .font(.custom("Marcellus", size: w * 0.032))
                             .tracking(w * 0.006)
                             .foregroundStyle(ink.opacity(0.8))
                             .engraved()
