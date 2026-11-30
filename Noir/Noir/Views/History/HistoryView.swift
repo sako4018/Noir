@@ -23,6 +23,7 @@ struct HistoryView: View {
         let title: String
         let detail: String
         let amount: Double
+        let letter: String
         let transaction: Transaction?
     }
 
@@ -31,7 +32,7 @@ struct HistoryView: View {
         if filter != .stocks {
             list += transactions.map {
                 Entry(id: $0.id, date: $0.date, title: $0.title, detail: $0.category.title,
-                      amount: $0.amount, transaction: $0)
+                      amount: $0.amount, letter: $0.title, transaction: $0)
             }
         }
         if filter != .money {
@@ -39,7 +40,7 @@ struct HistoryView: View {
                 Entry(id: $0.id, date: $0.date,
                       title: "\($0.isBuy ? "Покупка" : "Продажба") · \($0.symbol)",
                       detail: "\($0.quantity.formatted(.number.precision(.fractionLength(0...4)))) бр. по \(MoneyFormat.amount($0.price))",
-                      amount: $0.isBuy ? -$0.total : $0.total, transaction: nil)
+                      amount: $0.isBuy ? -$0.total : $0.total, letter: $0.symbol, transaction: nil)
             }
         }
         let query = search.trimmingCharacters(in: .whitespaces)
@@ -59,14 +60,17 @@ struct HistoryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirColor.background.ignoresSafeArea()
+                NoirSpotlight()
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                        Picker("Покажи", selection: $filter) {
-                            ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 24) {
+                            ForEach(Filter.allCases) { item in
+                                UnderlineAction(title: item.rawValue, isSelected: filter == item) {
+                                    filter = item
+                                }
+                            }
+                            Spacer()
                         }
-                        .pickerStyle(.segmented)
-                        .padding(.bottom, 12)
 
                         if days.isEmpty {
                             Text(search.isEmpty ? "Още няма история." : "Нищо не е намерено.")
@@ -76,27 +80,29 @@ struct HistoryView: View {
                         }
 
                         ForEach(days, id: \.day) { group in
-                            Section {
-                                ForEach(group.items) { entry in
-                                    if let transaction = entry.transaction {
-                                        NavigationLink {
-                                            TransactionDetailView(transaction: transaction)
-                                        } label: { row(entry) }
-                                        .buttonStyle(.plain)
-                                    } else {
-                                        row(entry)
-                                    }
-                                    Divider().overlay(NoirColor.divider)
-                                }
-                            } header: {
-                                Text(dayTitle(group.day).uppercased())
+                            HStack {
+                                CapsCaption(text: dayTitle(group.day))
+                                Spacer()
+                                Text(MoneyFormat.privacy(MoneyFormat.signed(group.items.reduce(0) { $0 + $1.amount }),
+                                                         hidden: hideBalances))
                                     .font(NoirFont.label)
-                                    .tracking(1.5)
+                                    .monospacedDigit()
                                     .foregroundStyle(NoirColor.textSecondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.top, 18)
-                                    .padding(.bottom, 6)
-                                    .background(NoirColor.background)
+                            }
+                            .padding(.top, 22)
+                            .padding(.bottom, 4)
+                            .accessibilityElement(children: .combine)
+
+                            ForEach(group.items) { entry in
+                                if let transaction = entry.transaction {
+                                    NavigationLink {
+                                        TransactionDetailView(transaction: transaction)
+                                    } label: { row(entry) }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    row(entry)
+                                }
+                                Divider().overlay(NoirColor.divider)
                             }
                         }
                     }
@@ -110,23 +116,20 @@ struct HistoryView: View {
     }
 
     private func row(_ entry: Entry) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(entry.date.formatted(.dateTime.hour().minute()))
-                .font(NoirFont.label)
-                .monospacedDigit()
-                .foregroundStyle(NoirColor.textSecondary)
-                .frame(width: 40, alignment: .leading)
+        HStack(spacing: 12) {
+            MetalMonogram(letter: entry.letter, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
                     .font(NoirFont.body)
                     .foregroundStyle(NoirColor.textPrimary)
                     .lineLimit(1)
-                Text(entry.detail)
+                Text("\(entry.date.formatted(.dateTime.hour().minute())) · \(entry.detail)")
                     .font(NoirFont.label)
+                    .monospacedDigit()
                     .foregroundStyle(NoirColor.textSecondary)
                     .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Text(MoneyFormat.privacy(entry.amount > 0 ? MoneyFormat.signed(entry.amount)
                                                       : MoneyFormat.amount(entry.amount),
                                      hidden: hideBalances))
@@ -134,7 +137,7 @@ struct HistoryView: View {
                 .monospacedDigit()
                 .foregroundStyle(entry.amount > 0 && !hideBalances ? NoirColor.income : NoirColor.textPrimary)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
