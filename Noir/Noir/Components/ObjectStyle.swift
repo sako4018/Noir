@@ -7,6 +7,8 @@ import SwiftUI
 /// Dark spotlight behind the content (light theme: plain background).
 struct NoirSpotlight: View {
     @Environment(\.colorScheme) private var scheme
+    /// Which silk ribbon to draw behind the content ("mesh" or "glow").
+    @AppStorage("silkStyle") private var silkStyle = SilkBackground.Style.mesh.rawValue
 
     var body: some View {
         Group {
@@ -17,6 +19,7 @@ struct NoirSpotlight: View {
                 NoirColor.background
             }
         }
+        .overlay { SilkBackground(style: SilkBackground.Style(rawValue: silkStyle) ?? .mesh) }
         .ignoresSafeArea()
     }
 }

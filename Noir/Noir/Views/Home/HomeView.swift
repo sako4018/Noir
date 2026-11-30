@@ -39,9 +39,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RadialGradient(colors: [NoirColor.surface, NoirColor.background],
-                               center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 420)
-                    .ignoresSafeArea()
+                NoirSpotlight()
 
                 VStack(spacing: 0) {
                     if !orderedCards.isEmpty {
