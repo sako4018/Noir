@@ -35,8 +35,8 @@ struct RootView: View {
                 Tab("Акции", systemImage: "chart.line.uptrend.xyaxis", value: 2) {
                     InvestView()
                 }
-                Tab("Анализ", systemImage: "chart.pie", value: 3) {
-                    AnalyticsView()
+                Tab("История", systemImage: "clock", value: 3) {
+                    HistoryView()
                 }
                 Tab("Профил", systemImage: "person.crop.circle", value: 4) {
                     ProfileView()

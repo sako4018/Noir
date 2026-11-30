@@ -38,12 +38,6 @@ enum SampleData {
                                            date: .now.addingTimeInterval(-daysAgo * day),
                                            accountID: main.id))
             }
-            context.insert(Budget(category: .food, monthlyLimit: 400))
-            context.insert(Budget(category: .shopping, monthlyLimit: 300))
-            context.insert(Budget(category: .transport, monthlyLimit: 120))
-            context.insert(Budget(category: .entertainment, monthlyLimit: 100))
-            context.insert(SavingsGoal(title: "Пътуване до Япония", symbol: "airplane", target: 3000, saved: 850))
-            context.insert(SavingsGoal(title: "Нов лаптоп", symbol: "laptopcomputer", target: 1800, saved: 1200))
             context.insert(AppNotification(title: "Добре дошъл в Noir", message: "Всичко тук е симулирано — експериментирай спокойно."))
         }
         try? context.save()

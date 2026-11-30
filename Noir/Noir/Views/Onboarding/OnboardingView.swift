@@ -32,7 +32,7 @@ struct OnboardingView: View {
                     AmountField(label: "Колко искаш да вложиш в акции? (виртуално)", text: $investText)
 
                     Toggle(isOn: $includeSamples) {
-                        Text("Добави примерни движения и бюджети")
+                        Text("Добави примерни движения")
                             .font(NoirFont.body)
                             .foregroundStyle(NoirColor.textPrimary)
                     }
