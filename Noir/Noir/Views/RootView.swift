@@ -28,21 +28,30 @@ struct RootView: View {
             TabView(selection: $selectedTab) {
                 Tab("Начало", systemImage: "house", value: 0) {
                     HomeView(selectedTab: $selectedTab)
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
                 Tab("Карти", systemImage: "creditcard", value: 1) {
                     CardsView()
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
                 Tab("Акции", systemImage: "chart.line.uptrend.xyaxis", value: 2) {
                     InvestView()
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
                 Tab("История", systemImage: "clock", value: 3) {
                     HistoryView()
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
                 Tab("Профил", systemImage: "person.crop.circle", value: 4) {
                     ProfileView()
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 }
             }
             .tint(NoirColor.accent)
+            .overlay(alignment: .bottom) {
+                NoirTabBar(selection: $selectedTab)
+                    .padding(.bottom, 6)
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background && privacyLockOn { hideBalances = true }
             }
