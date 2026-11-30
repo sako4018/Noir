@@ -5,6 +5,7 @@ struct ProfileView: View {
     @AppStorage("hideBalances") private var hideBalances = false
     @Environment(\.modelContext) private var context
     @AppStorage("appearance") private var appearanceRaw = Appearance.dark.rawValue
+    @AppStorage("privacyLockOn") private var privacyLockOn = false
     @AppStorage("userName") private var userName = "Потребител"
 
     @Query(sort: \Account.name) private var accounts: [Account]
@@ -33,6 +34,7 @@ struct ProfileView: View {
                         header
                         themeSection
                         moneySection
+                        privacySection
                         notificationsSection
                         resetSection
                         Text("Noir · всичко е симулирано")
@@ -115,6 +117,26 @@ struct ProfileView: View {
                         .font(NoirFont.secondary)
                         .foregroundStyle(NoirColor.textSecondary)
                 }
+            }
+        }
+    }
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Поверителност")
+            SurfaceCard {
+                Toggle(isOn: $privacyLockOn) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Скривай сумите при излизане")
+                            .font(NoirFont.body)
+                            .foregroundStyle(NoirColor.textPrimary)
+                        Text("Показват се отново само с Face ID.")
+                            .font(NoirFont.secondary)
+                            .foregroundStyle(NoirColor.textSecondary)
+                    }
+                }
+                .tint(NoirColor.accent)
+                .frame(minHeight: 44)
             }
         }
     }

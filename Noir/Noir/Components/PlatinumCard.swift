@@ -61,16 +61,42 @@ struct PlatinumCard: View {
     let expiry: String
     var tier: String = "PLATINUM"
     var isFrozen: Bool = false
+    /// Where the light falls, roughly -1...1 on each axis (phone tilt or drag).
+    var shine: CGPoint = .zero
 
     /// ISO card size 85.60 × 53.98 mm.
     static let aspect: CGFloat = 85.60 / 53.98
     private let ink = Color(red: 0.11, green: 0.11, blue: 0.12)
+
+    /// Soft specular band plus a faint hot spot that slide across the metal with `shine`.
+    private func shineLayer(width w: CGFloat, height h: CGFloat) -> some View {
+        let x = max(-1, min(1, shine.x))
+        let y = max(-1, min(1, shine.y))
+        return ZStack {
+            Rectangle()
+                .fill(LinearGradient(colors: [.clear, .white.opacity(0.45), .clear],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(width: w * 0.35, height: h * 2.2)
+                .rotationEffect(.degrees(30))   // leans like a "/" (about -30 degrees)
+                .position(x: w * (0.3 + 0.35 * x), y: h * (0.4 + 0.1 * y))
+                .blendMode(.plusLighter)
+            RadialGradient(colors: [.white.opacity(0.22), .clear],
+                           center: UnitPoint(x: 0.3 + 0.3 * x, y: 0.3 + 0.3 * y),
+                           startRadius: 0, endRadius: w * 0.3)
+                .blendMode(.plusLighter)
+        }
+        .frame(width: w, height: h)
+        .animation(.easeOut(duration: 0.25), value: shine)
+    }
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .topLeading) {
                 PlatinumSurface()
+
+                shineLayer(width: w, height: geo.size.height)
+                    .allowsHitTesting(false)
 
                 NoirMark(color: .black, shade: .black)
                     .frame(width: w * 0.6)

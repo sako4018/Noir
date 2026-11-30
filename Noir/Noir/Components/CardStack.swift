@@ -43,13 +43,20 @@ struct CardStack: View {
         return Array((cards[start...] + cards[..<start]).prefix(3))
     }
 
+    private var frontShine: CGPoint {
+        let x = motion.roll + Double(drag.width) / 150
+        let y = motion.pitch + Double(drag.height) / 150
+        return CGPoint(x: max(-1, min(1, x)), y: max(-1, min(1, y)))
+    }
+
     private func layer(_ card: Card, depth: Int) -> some View {
         let angles: [Double] = [-3.5, 2, 5.5]
         let face = PlatinumCard(number: CardNumber.full(for: card),
                                 holder: holder,
                                 expiry: card.expiry,
                                 tier: card.isVirtual ? "VIRTUAL" : "PLATINUM",
-                                isFrozen: card.isFrozen)
+                                isFrozen: card.isFrozen,
+                                shine: depth == 0 ? frontShine : CGPoint(x: 0.2, y: 0.1))
         return face
             .scaleEffect(1 - CGFloat(depth) * 0.06)
             .offset(y: -CGFloat(depth) * 30)
@@ -60,8 +67,8 @@ struct CardStack: View {
     }
 
     var body: some View {
-        let tiltX = motion.pitch * 14 - Double(drag.height) / 12
-        let tiltY = motion.roll * 18 + Double(drag.width) / 10
+        let tiltX = motion.pitch * 20 - Double(drag.height) / 12
+        let tiltY = motion.roll * 26 + Double(drag.width) / 10
 
         ZStack {
             ForEach(Array(ordered.enumerated().reversed()), id: \.element.id) { depth, card in
