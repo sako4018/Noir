@@ -18,10 +18,8 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("NOIR")
-                            .font(NoirFont.body.weight(.bold))
-                            .tracking(3)
-                            .foregroundStyle(NoirColor.accent)
+                        NoirWordmark(height: 18, color: NoirColor.textPrimary)
+                            .padding(.bottom, 8)
                         Text("Добре дошъл")
                             .font(NoirFont.screenTitle)
                             .foregroundStyle(NoirColor.textPrimary)

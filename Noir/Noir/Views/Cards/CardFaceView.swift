@@ -8,9 +8,7 @@ struct CardFaceView: View {
         ZStack {
             VStack(alignment: .leading) {
                 HStack {
-                    Text("NOIR")
-                        .font(NoirFont.body.weight(.bold))
-                        .tracking(2)
+                    NoirWordmark(height: 15)
                     Spacer()
                     Text(card.isVirtual ? "Виртуална" : "Метална")
                         .font(NoirFont.label)

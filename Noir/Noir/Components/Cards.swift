@@ -6,7 +6,6 @@ struct BalanceCard: View {
     let amount: Double
     var currency: String = "EUR"
     var footnote: String? = nil
-    var badge: String = "NOIR"
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -33,10 +32,7 @@ struct BalanceCard: View {
                         .background(.black.opacity(0.35), in: Capsule())
                 }
                 Spacer()
-                Text(badge)
-                    .font(NoirFont.body.weight(.bold))
-                    .tracking(2)
-                    .foregroundStyle(.white)
+                NoirWordmark(height: 15)
             }
         }
         .padding(22)
