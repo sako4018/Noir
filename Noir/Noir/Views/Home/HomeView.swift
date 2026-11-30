@@ -4,6 +4,7 @@ import SwiftData
 /// Home, direction C "Предмет" (approved 2026-11-30): a pile of real-looking cards that move
 /// with the phone, the total balance, text actions, and movements in a pull-up drawer.
 struct HomeView: View {
+    @Binding var selectedTab: Int
     @Query private var accounts: [Account]
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
     @Query private var cards: [Card]
@@ -91,7 +92,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 200)
 
-                TransactionDrawer(transactions: transactions)
+                PortfolioDrawer(onOpenInvest: { selectedTab = 2 })
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $sheetKind) { TransferSheet(kind: $0) }
@@ -100,6 +101,6 @@ struct HomeView: View {
 }
 
 #Preview {
-    HomeView()
+    HomeView(selectedTab: .constant(0))
         .modelContainer(for: NoirSchema.models, inMemory: true)
 }

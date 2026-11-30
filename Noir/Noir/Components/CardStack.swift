@@ -50,7 +50,7 @@ struct CardStack: View {
     }
 
     private func layer(_ card: Card, depth: Int) -> some View {
-        let angles: [Double] = [-3.5, 2, 5.5]
+        let angles: [Double] = [-12, -6, -1]   // "cards on the table" (approved 2026-11-30)
         let face = PlatinumCard(number: CardNumber.full(for: card),
                                 holder: holder,
                                 expiry: card.expiry,
@@ -59,7 +59,7 @@ struct CardStack: View {
                                 shine: depth == 0 ? frontShine : CGPoint(x: 0.2, y: 0.1))
         return face
             .scaleEffect(1 - CGFloat(depth) * 0.06)
-            .offset(y: -CGFloat(depth) * 30)
+            .offset(x: CGFloat(depth) * 22, y: -CGFloat(depth) * 38)
             .rotationEffect(.degrees(angles[depth]))
             .brightness(-Double(depth) * 0.22)
             .zIndex(Double(3 - depth))
@@ -75,9 +75,9 @@ struct CardStack: View {
                 layer(card, depth: depth)
             }
         }
-        .padding(.horizontal, 40)
-        .padding(.top, 64)
-        .rotation3DEffect(.degrees(16 + tiltX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+        .padding(.horizontal, 6)
+        .padding(.top, 40)
+        .rotation3DEffect(.degrees(28 + tiltX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
         .rotation3DEffect(.degrees(tiltY), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
         .animation(.interactiveSpring(response: 0.35, dampingFraction: 0.75), value: drag)
         .contentShape(Rectangle())

@@ -27,7 +27,7 @@ struct RootView: View {
         } else {
             TabView(selection: $selectedTab) {
                 Tab("Начало", systemImage: "house", value: 0) {
-                    HomeView()
+                    HomeView(selectedTab: $selectedTab)
                 }
                 Tab("Карти", systemImage: "creditcard", value: 1) {
                     CardsView()
