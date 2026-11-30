@@ -41,10 +41,19 @@ final class MarketSimulator {
             ("BANKX", "Balkan Bank", .stock, 12.90),
             ("PLAY", "PlayWorld Games", .stock, 88.05)
         ]
+        let saved = MarketSimulator.loadSaved()
         assets = catalog.map { symbol, name, kind, price in
-            Asset(symbol: symbol, name: name, kind: kind, price: price, openPrice: price,
-                  history: MarketSimulator.makeHistory(endingAt: price, kind: kind))
+            if let state = saved?.assets[symbol], let last = state.history.last {
+                return Asset(symbol: symbol, name: name, kind: kind, price: last,
+                             openPrice: state.openPrice, history: state.history)
+            }
+            return Asset(symbol: symbol, name: name, kind: kind, price: price, openPrice: price,
+                         history: MarketSimulator.makeHistory(endingAt: price, kind: kind))
         }
+        if let saved {
+            catchUp(since: saved.savedAt)
+        }
+        save()
     }
 
     func asset(_ symbol: String) -> Asset? {
@@ -60,10 +69,17 @@ final class MarketSimulator {
     }
 
     private func tick() {
+        step(scale: 1)
+        save()
+    }
+
+    /// One random price move for every asset. `scale` > 1 makes a bigger move (used to
+    /// cover a long time in fewer steps).
+    private func step(scale: Double) {
         for index in assets.indices {
             // ETFs move less than single stocks.
-            let volatility = assets[index].kind == .etf ? 0.0015 : 0.004
-            let move = Double.random(in: -volatility...volatility) + 0.0001
+            let volatility = (assets[index].kind == .etf ? 0.0015 : 0.004) * scale
+            let move = Double.random(in: -volatility...volatility) + 0.0001 * scale * scale
             let newPrice = max(1, assets[index].price * (1 + move))
             assets[index].price = (newPrice * 100).rounded() / 100
             assets[index].history.append(assets[index].price)
@@ -71,6 +87,52 @@ final class MarketSimulator {
                 assets[index].history.removeFirst()
             }
         }
+    }
+
+    // MARK: - Saving prices between launches
+
+    private struct SavedAsset: Codable {
+        var openPrice: Double
+        var history: [Double]
+    }
+
+    private struct SavedMarket: Codable {
+        var savedAt: Date
+        var assets: [String: SavedAsset]
+    }
+
+    private static let storageKey = "market.state.v1"
+
+    private static func loadSaved() -> SavedMarket? {
+        guard let data = UserDefaults.standard.data(forKey: storageKey) else { return nil }
+        return try? JSONDecoder().decode(SavedMarket.self, from: data)
+    }
+
+    private func save() {
+        var state = SavedMarket(savedAt: .now, assets: [:])
+        for asset in assets {
+            state.assets[asset.symbol] = SavedAsset(openPrice: asset.openPrice, history: asset.history)
+        }
+        if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: Self.storageKey)
+        }
+    }
+
+    /// Moves prices as if the market kept running while the app was closed.
+    /// Long gaps are covered in at most 120 bigger steps.
+    private func catchUp(since savedAt: Date) {
+        let missedTicks = Date.now.timeIntervalSince(savedAt) / 2.0
+        guard missedTicks >= 1 else { return }
+        let steps = Int(min(missedTicks, 120))
+        // Random moves add up like sqrt(time), so each bigger step uses sqrt(ticks per step).
+        // Capped so a very long gap does not make prices jump wildly.
+        let scale = min(sqrt(missedTicks / Double(steps)), 6)
+        // A new day starts a new "today" change.
+        let newDay = !Calendar.current.isDateInToday(savedAt)
+        if newDay {
+            for index in assets.indices { assets[index].openPrice = assets[index].price }
+        }
+        for _ in 0..<steps { step(scale: scale) }
     }
 
     private static func makeHistory(endingAt price: Double, kind: AssetKind) -> [Double] {

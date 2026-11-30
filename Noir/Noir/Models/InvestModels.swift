@@ -14,7 +14,7 @@ struct Asset: Identifiable, Hashable {
     let name: String
     let kind: AssetKind
     var price: Double
-    var openPrice: Double          // price when the app session started
+    var openPrice: Double          // price at the start of the day (saved between launches)
     var history: [Double]          // recent prices, oldest first, for charts
 
     var id: String { symbol }
