@@ -52,7 +52,7 @@ struct CardStack: View {
     }
 
     private func layer(_ card: Card, depth: Int) -> some View {
-        let angles: [Double] = [-12, -6, -1]   // "cards on the table" (approved 2026-11-30)
+        let angles: [Double] = [-7, -3, 0]   // "cards on the table", a bit more upright (2026-11-30)
         let face = PlatinumCard(number: CardNumber.full(for: card),
                                 holder: holder,
                                 expiry: card.expiry,
@@ -79,7 +79,7 @@ struct CardStack: View {
         }
         .padding(.horizontal, 6)
         .padding(.top, 40)
-        .rotation3DEffect(.degrees(28 + tiltX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+        .rotation3DEffect(.degrees(20 + tiltX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
         .rotation3DEffect(.degrees(tiltY), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
         .animation(.interactiveSpring(response: 0.35, dampingFraction: 0.75), value: drag)
         .contentShape(Rectangle())
