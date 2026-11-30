@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct ProfileView: View {
+    @AppStorage("hideBalances") private var hideBalances = false
     @Environment(\.modelContext) private var context
     @AppStorage("appearance") private var appearanceRaw = Appearance.dark.rawValue
     @AppStorage("userName") private var userName = "Потребител"
@@ -125,7 +126,7 @@ struct ProfileView: View {
                     Text(title)
                         .font(NoirFont.body)
                         .foregroundStyle(NoirColor.textPrimary)
-                    Text(MoneyFormat.amount(account.balance, currency: account.currency))
+                    Text(MoneyFormat.privacy(MoneyFormat.amount(account.balance, currency: account.currency), hidden: hideBalances))
                         .font(NoirFont.secondary)
                         .monospacedDigit()
                         .foregroundStyle(NoirColor.textSecondary)

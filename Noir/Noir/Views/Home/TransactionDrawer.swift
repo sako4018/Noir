@@ -91,6 +91,7 @@ struct TransactionDrawer: View {
 /// A movement without colorful icons: a metal circle with the first letter.
 struct MonogramRow: View {
     let transaction: Transaction
+    @AppStorage("hideBalances") private var hideBalances = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -113,12 +114,12 @@ struct MonogramRow: View {
                     .foregroundStyle(NoirColor.textSecondary)
             }
             Spacer()
-            Text(transaction.amount > 0
+            Text(MoneyFormat.privacy(transaction.amount > 0
                  ? MoneyFormat.signed(transaction.amount, currency: transaction.currency)
-                 : MoneyFormat.amount(transaction.amount, currency: transaction.currency))
+                 : MoneyFormat.amount(transaction.amount, currency: transaction.currency), hidden: hideBalances))
                 .font(NoirFont.body.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(transaction.amount > 0 ? NoirColor.income : NoirColor.textPrimary)
+                .foregroundStyle(transaction.amount > 0 && !hideBalances ? NoirColor.income : NoirColor.textPrimary)
         }
         .padding(.vertical, 11)
         .contentShape(Rectangle())

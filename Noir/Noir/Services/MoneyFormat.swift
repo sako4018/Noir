@@ -23,6 +23,12 @@ enum MoneyFormat {
         return (value < 0 ? "−" : "+") + text
     }
 
+    /// "Hide my money" mode (approved 2026-11-30): shows dots instead of the amount.
+    /// The switch is stored in UserDefaults key `hideBalances` (eye button on Home).
+    static func privacy(_ text: String, hidden: Bool) -> String {
+        hidden ? "•••• €" : text
+    }
+
     /// 2.345 -> "+2,35 %"
     static func percent(_ value: Double) -> String {
         let f = NumberFormatter()

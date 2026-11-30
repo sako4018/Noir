@@ -8,6 +8,7 @@ struct HomeView: View {
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
     @Query private var cards: [Card]
     @AppStorage("userName") private var userName = "Потребител"
+    @AppStorage("hideBalances") private var hideBalances = false
 
     @State private var sheetKind: TransferKind?
 
@@ -34,11 +35,14 @@ struct HomeView: View {
                     }
 
                     VStack(spacing: 2) {
-                        Text("ОБЩО САЛДО")
-                            .font(NoirFont.label)
-                            .tracking(2.4)
-                            .foregroundStyle(NoirColor.textSecondary)
-                        Text(MoneyFormat.amount(totalEUR))
+                        HStack(spacing: 6) {
+                            Text("ОБЩО САЛДО")
+                                .tracking(2.4)
+                            Image(systemName: hideBalances ? "eye.slash" : "eye")
+                        }
+                        .font(NoirFont.label)
+                        .foregroundStyle(NoirColor.textSecondary)
+                        Text(MoneyFormat.privacy(MoneyFormat.amount(totalEUR), hidden: hideBalances))
                             .font(.custom(NoirFont.family, size: 44, relativeTo: .largeTitle).weight(.light))
                             .monospacedDigit()
                             .foregroundStyle(NoirColor.textPrimary)
@@ -47,7 +51,12 @@ struct HomeView: View {
                             .minimumScaleFactor(0.6)
                     }
                     .padding(.top, 18)
+                    .contentShape(Rectangle())
+                    .onTapGesture { withAnimation(.snappy) { hideBalances.toggle() } }
+                    .sensoryFeedback(.selection, trigger: hideBalances)
                     .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(hideBalances ? "Докосни, за да покажеш сумите" : "Докосни, за да скриеш сумите")
 
                     HStack(spacing: 22) {
                         ForEach(TransferKind.allCases) { kind in

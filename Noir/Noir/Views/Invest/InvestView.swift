@@ -3,6 +3,7 @@ import SwiftData
 
 struct InvestView: View {
     @Query private var holdings: [Holding]
+    @AppStorage("hideBalances") private var hideBalances = false
     @Query private var accounts: [Account]
     @Query(sort: \Trade.date, order: .reverse) private var trades: [Trade]
 
@@ -150,17 +151,17 @@ struct InvestView: View {
             Text("Стойност на портфолиото")
                 .font(NoirFont.secondary)
                 .foregroundStyle(NoirColor.textSecondary)
-            Text(MoneyFormat.amount(totalValue))
+            Text(MoneyFormat.privacy(MoneyFormat.amount(totalValue), hidden: hideBalances))
                 .font(NoirFont.amount)
                 .monospacedDigit()
                 .foregroundStyle(NoirColor.textPrimary)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-            Text("\(MoneyFormat.signed(profit)) печалба/загуба")
+            Text("\(MoneyFormat.privacy(MoneyFormat.signed(profit), hidden: hideBalances)) печалба/загуба")
                 .font(NoirFont.body)
                 .monospacedDigit()
                 .foregroundStyle(profit >= 0 ? NoirColor.income : NoirColor.loss)
-            Text("Налични пари: \(MoneyFormat.amount(cash))")
+            Text("Налични пари: \(MoneyFormat.privacy(MoneyFormat.amount(cash), hidden: hideBalances))")
                 .font(NoirFont.secondary)
                 .foregroundStyle(NoirColor.textSecondary)
         }
