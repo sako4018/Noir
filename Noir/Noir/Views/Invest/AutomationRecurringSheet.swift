@@ -16,11 +16,10 @@ struct AutomationRecurringSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             SheetHeader(title: "Автоматична покупка", subtitle: symbol)
             AmountField(label: "Сума за всяка покупка", text: $amountText)
-            Picker("Честота", selection: $frequency) {
-                Text("Всяка седмица").tag("week")
-                Text("Всеки месец").tag("month")
+            HStack(spacing: 22) {
+                UnderlineAction(title: "Всяка седмица", isSelected: frequency == "week") { frequency = "week" }
+                UnderlineAction(title: "Всеки месец", isSelected: frequency == "month") { frequency = "month" }
             }
-            .pickerStyle(.segmented)
             Text("В симулатора седмица = 1 минута")
                 .font(NoirFont.secondary)
                 .foregroundStyle(NoirColor.textSecondary)
@@ -33,6 +32,7 @@ struct AutomationRecurringSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
+        .background(NoirSpotlight())
         .onChange(of: amountText) { errorText = nil }
     }
 

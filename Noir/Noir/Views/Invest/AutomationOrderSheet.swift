@@ -21,11 +21,10 @@ struct AutomationOrderSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             SheetHeader(title: "Поръчка при цена",
                         subtitle: asset.map { "\(symbol) · сега \(MoneyFormat.amount($0.price))" })
-            Picker("Вид", selection: $isBuy) {
-                Text("Купи").tag(true)
-                Text("Продай").tag(false)
+            HStack(spacing: 22) {
+                UnderlineAction(title: "Купи", isSelected: isBuy) { isBuy = true }
+                UnderlineAction(title: "Продай", isSelected: !isBuy) { isBuy = false }
             }
-            .pickerStyle(.segmented)
             Text(isBuy ? "Купи, когато цената падне до…" : "Продай, когато цената стигне…")
                 .font(NoirFont.body)
                 .foregroundStyle(NoirColor.textPrimary)
@@ -57,6 +56,7 @@ struct AutomationOrderSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
+        .background(NoirSpotlight())
         .onChange(of: priceText) { errorText = nil }
         .onChange(of: quantityText) { errorText = nil }
         .onChange(of: isBuy) { errorText = nil }

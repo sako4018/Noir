@@ -24,17 +24,14 @@ struct AssetDetailView: View {
 
     var body: some View {
         ZStack {
-            NoirColor.background.ignoresSafeArea()
-            BackgroundLines().ignoresSafeArea()
+            NoirSpotlight()
             if let asset {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(asset.name)
-                                .font(NoirFont.secondary)
-                                .foregroundStyle(NoirColor.textSecondary)
+                    VStack(spacing: 18) {
+                        VStack(spacing: 2) {
+                            CapsCaption(text: asset.name)
                             Text(MoneyFormat.amount(asset.price))
-                                .font(NoirFont.amount)
+                                .font(.custom(NoirFont.family, size: 40, relativeTo: .largeTitle).weight(.light))
                                 .monospacedDigit()
                                 .foregroundStyle(NoirColor.textPrimary)
                             Text("\(MoneyFormat.signed(asset.change)) (\(MoneyFormat.percent(asset.changePercent))) днес")
@@ -42,28 +39,29 @@ struct AssetDetailView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(asset.change >= 0 ? NoirColor.income : NoirColor.loss)
                         }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
                         PriceChart(values: slice(asset.history))
-                            .frame(height: 260)
-                        Picker("Период", selection: $range) {
-                            Text("Ден").tag(0)
-                            Text("Седмица").tag(1)
-                            Text("Месец").tag(2)
+                            .frame(height: 220)
+                        HStack(spacing: 22) {
+                            ForEach(Array(["Ден", "Седмица", "Месец"].enumerated()), id: \.offset) { i, t in
+                                UnderlineAction(title: t, isSelected: range == i) { range = i }
+                            }
                         }
-                        .pickerStyle(.segmented)
-                        SurfaceCard {
+                        VStack(spacing: 4) {
                             Text("Притежаваш: \(qty(owned)) бр.")
                                 .font(NoirFont.body)
                                 .foregroundStyle(NoirColor.textPrimary)
                             Text("Цените са симулирани")
-                                .font(NoirFont.secondary)
+                                .font(NoirFont.label)
                                 .foregroundStyle(NoirColor.textSecondary)
                         }
-                        HStack(spacing: 12) {
-                            PrimaryButton(title: "Купи") { tradeIsBuy = true }
-                            SecondaryButton(title: "Продай") { tradeIsBuy = false }
+                        PrimaryButton(title: "Купи") { tradeIsBuy = true }
+                        UnderlineAction(title: "Продай") { tradeIsBuy = false }
+                        HStack(spacing: 22) {
+                            UnderlineAction(title: "Автоматична покупка") { showRecurring = true }
+                            UnderlineAction(title: "Поръчка при цена") { showOrder = true }
                         }
-                        SecondaryButton(title: "Автоматична покупка") { showRecurring = true }
-                        SecondaryButton(title: "Поръчка при цена") { showOrder = true }
                     }
                     .padding(.horizontal, NoirLayout.screenMargin)
                     .padding(.bottom, 32)
@@ -170,6 +168,7 @@ struct TradeSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
+        .background(NoirSpotlight())
         .onChange(of: text) { errorText = nil }
     }
 

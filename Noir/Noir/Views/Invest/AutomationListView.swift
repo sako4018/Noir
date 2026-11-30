@@ -10,7 +10,7 @@ struct AutomationListView: View {
 
     var body: some View {
         ZStack {
-            NoirColor.background.ignoresSafeArea()
+            NoirSpotlight()
             List {
                 Section {
                     if activeRecurring.isEmpty {
