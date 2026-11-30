@@ -32,6 +32,8 @@ final class MotionTilt {
 struct CardStack: View {
     let cards: [Card]
     let holder: String
+    /// Optional: index (in `cards`) of the card that is currently in front.
+    var selection: Binding<Int>? = nil
 
     @State private var front = 0
     @State private var drag: CGSize = .zero
@@ -92,6 +94,9 @@ struct CardStack: View {
                 .onEnded { _ in drag = .zero }
         )
         .sensoryFeedback(.selection, trigger: front)
+        .onChange(of: front) { _, _ in
+            if !cards.isEmpty { selection?.wrappedValue = front % cards.count }
+        }
         .onAppear { motion.start() }
         .onDisappear { motion.stop() }
         .accessibilityElement(children: .contain)
