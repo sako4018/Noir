@@ -6,6 +6,10 @@ import SwiftData
 struct RootView: View {
     @Query private var accounts: [Account]
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("hideBalances") private var hideBalances = false
+    /// Once the user has hidden the amounts, they stay protected: leaving the app hides them again.
+    @AppStorage("privacyLockOn") private var privacyLockOn = false
     /// Debug/screenshots: launch with `-startTab 2` to open a tab, `-demo YES` to skip onboarding.
     @State private var selectedTab = UserDefaults.standard.integer(forKey: "startTab")
 
@@ -39,6 +43,12 @@ struct RootView: View {
                 }
             }
             .tint(NoirColor.accent)
+            .onChange(of: hideBalances) { _, hidden in
+                if hidden { privacyLockOn = true }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background && privacyLockOn { hideBalances = true }
+            }
             .task {
                 // Recurring buys and price orders run in the background on every tab.
                 while !Task.isCancelled {

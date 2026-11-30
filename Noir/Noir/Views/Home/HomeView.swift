@@ -22,6 +22,19 @@ struct HomeView: View {
         cards.sorted { !$0.isVirtual && $1.isVirtual }
     }
 
+    /// Hiding is instant; showing again needs Face ID.
+    private func toggleHidden() {
+        if !hideBalances {
+            withAnimation(.snappy) { hideBalances = true }
+            return
+        }
+        Task {
+            if await PrivacyLock.authenticate() {
+                withAnimation(.snappy) { hideBalances = false }
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -52,7 +65,7 @@ struct HomeView: View {
                     }
                     .padding(.top, 18)
                     .contentShape(Rectangle())
-                    .onTapGesture { withAnimation(.snappy) { hideBalances.toggle() } }
+                    .onTapGesture { toggleHidden() }
                     .sensoryFeedback(.selection, trigger: hideBalances)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
