@@ -5,6 +5,8 @@ import SwiftUI
 /// blended between two Catmull-Rom edge curves. The edge points wobble very slowly so the silk
 /// breathes. Reduce Motion makes it static.
 struct SilkBackground: View {
+    /// .lively = travelling silk waves, .quiet = dim and almost still. (.market uses MarketLinesBackground.)
+    var mood: BackgroundMood = .lively
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -50,13 +52,24 @@ struct SilkBackground: View {
         let inkAlpha = dark ? 1.0 : 0.35
         let ink: Color = dark ? .white : .black
 
-        let a2 = Self.samplesOf(Self.wobble(Self.edgeA2, time: time, seed: 0))
-        let b2 = Self.samplesOf(Self.wobble(Self.edgeB2, time: time, seed: 1))
-        let a = Self.samplesOf(Self.wobble(Self.edgeA, time: time, seed: 2))
-        let b = Self.samplesOf(Self.wobble(Self.edgeB, time: time, seed: 3))
+        let lively = mood != .quiet
+        let amp = lively ? 0.01 : 0.012
+        let dim = lively ? 1.0 : 0.35
 
-        ribbon(&context, a2, b2, lines: 40, strength: 0.45 * inkAlpha, ink: ink, W: W, H: H)
-        ribbon(&context, a, b, lines: 60, strength: 1.0 * inkAlpha, ink: ink, W: W, H: H)
+        var a2 = Self.samplesOf(Self.wobble(Self.edgeA2, time: time, seed: 0, amp: amp))
+        var b2 = Self.samplesOf(Self.wobble(Self.edgeB2, time: time, seed: 1, amp: amp))
+        var a = Self.samplesOf(Self.wobble(Self.edgeA, time: time, seed: 2, amp: amp))
+        var b = Self.samplesOf(Self.wobble(Self.edgeB, time: time, seed: 3, amp: amp))
+        if lively {
+            // Travelling wave along the ribbon; edge B has a different phase so the width breathes.
+            Self.wave(&a2, time: time, phase: 0.4)
+            Self.wave(&b2, time: time, phase: 1.3)
+            Self.wave(&a, time: time, phase: 0)
+            Self.wave(&b, time: time, phase: 0.9)
+        }
+
+        ribbon(&context, a2, b2, lines: 40, strength: 0.45 * inkAlpha * dim, ink: ink, W: W, H: H)
+        ribbon(&context, a, b, lines: 60, strength: 1.0 * inkAlpha * dim, ink: ink, W: W, H: H)
     }
 
     private func ribbon(_ context: inout GraphicsContext, _ a: [P], _ b: [P], lines: Int,
@@ -74,13 +87,22 @@ struct SilkBackground: View {
         }
     }
 
-    /// Tiny slow wobble (+-0.012, period 20-30 s, own phase per point and axis).
-    private static func wobble(_ pts: [P], time: Double, seed: Int) -> [P] {
+    private static func wave(_ pts: inout [P], time: Double, phase: Double) {
+        let tau = 2 * Double.pi
+        for k in 0..<pts.count {
+            let s = Double(k) / Double(samples)
+            pts[k].x += 0.022 * sin(tau * (1.6 * s - time / 9) + phase)
+            pts[k].y += 0.014 * cos(tau * (1.2 * s - time / 11) + phase)
+        }
+    }
+
+    /// Tiny slow wobble (period 20-30 s, own phase per point and axis).
+    private static func wobble(_ pts: [P], time: Double, seed: Int, amp: Double) -> [P] {
         pts.enumerated().map { i, p in
             let n = Double(i + seed * 11)
             let wx = 2 * Double.pi * time / (20 + 10 * abs(sin(n * 1.7))) + n * 2.3
             let wy = 2 * Double.pi * time / (20 + 10 * abs(cos(n * 1.3))) + n * 3.1 + 1
-            return (x: p.x + 0.012 * sin(wx), y: p.y + 0.012 * sin(wy))
+            return (x: p.x + amp * sin(wx), y: p.y + amp * sin(wy))
         }
     }
 
@@ -98,6 +120,68 @@ struct SilkBackground: View {
             0.5 * ((2 * b) + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t * t + (-a + 3 * b - 3 * c2 + d) * t * t * t)
         }
         return (x: c(p0.x, p1.x, p2.x, p3.x), y: c(p0.y, p1.y, p2.y, p3.y))
+    }
+}
+
+/// Which background a screen uses.
+enum BackgroundMood { case lively, quiet, market }
+
+/// "Price lines": a band of thin wavy horizontal lines that slowly scroll, like a live market.
+struct MarketLinesBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let lines = 28
+    private static let samples = 110
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                draw(in: &context, size: size, time: time)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func draw(in context: inout GraphicsContext, size: CGSize, time: Double) {
+        let W = Double(size.width), H = Double(size.height)
+        let dark = scheme == .dark
+        let rect = CGRect(origin: .zero, size: size)
+        if dark {
+            context.fill(Path(rect), with: .linearGradient(
+                Gradient(colors: [Color(white: 0.075), Color(white: 0)]),
+                startPoint: CGPoint(x: 0, y: H * 0.7),
+                endPoint: CGPoint(x: W, y: H * 0.3)))
+        } else {
+            context.fill(Path(rect), with: .color(NoirColor.background))
+        }
+        let ink: Color = dark ? .white : .black
+        let inkScale = dark ? 1.0 : 0.35
+        let tau = 2 * Double.pi
+        let n = Self.lines
+        for l in 0..<n {
+            let u = Double(l) / Double(n - 1)          // 0...1 across the band
+            let yBase = (0.25 + 0.40 * u) * H
+            let centre = 1 - abs(u - 0.5) * 2           // 1 in the middle, 0 at the edges
+            let alpha = (0.04 + 0.18 * pow(centre, 1.2)) * inkScale
+            // Shape morphs gradually from line to line (u changes frequencies and phases a little).
+            let f1 = 1.0 + 0.5 * u, f2 = 2.3 - 0.8 * u, f3 = 3.7 + 0.9 * sin(u * 3)
+            let a1 = 0.035 + 0.02 * centre, a2 = 0.02, a3 = 0.01
+            let drift = time / 20                        // one full wave per 20 s
+            var path = Path()
+            for k in 0...Self.samples {
+                let s = Double(k) / Double(Self.samples)
+                let off = a1 * sin(tau * (f1 * s - drift) + u * 2.2)
+                        + a2 * sin(tau * (f2 * s - drift * 0.7) + u * 3.4 + 1)
+                        + a3 * sin(tau * (f3 * s - drift * 1.3) - u * 1.6)
+                let x = s * W
+                let y = yBase + off * H
+                if k == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+            }
+            context.stroke(path, with: .color(ink.opacity(alpha)), lineWidth: 0.6)
+        }
     }
 }
 

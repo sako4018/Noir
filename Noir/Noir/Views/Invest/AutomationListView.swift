@@ -10,7 +10,7 @@ struct AutomationListView: View {
 
     var body: some View {
         ZStack {
-            NoirSpotlight()
+            NoirSpotlight(.market)
             List {
                 Section {
                     if activeRecurring.isEmpty {

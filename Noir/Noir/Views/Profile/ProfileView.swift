@@ -24,7 +24,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirSpotlight()
+                NoirSpotlight(.quiet)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
                         header
@@ -217,7 +217,7 @@ private struct NotificationsListView: View {
 
     var body: some View {
         ZStack {
-            NoirSpotlight()
+            NoirSpotlight(.quiet)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {

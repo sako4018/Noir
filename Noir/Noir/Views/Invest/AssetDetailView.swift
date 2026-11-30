@@ -24,7 +24,7 @@ struct AssetDetailView: View {
 
     var body: some View {
         ZStack {
-            NoirSpotlight()
+            NoirSpotlight(.market)
             if let asset {
                 ScrollView {
                     VStack(spacing: 18) {
@@ -168,7 +168,7 @@ struct TradeSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
-        .background(NoirSpotlight())
+        .background(NoirSpotlight(.market))
         .onChange(of: text) { errorText = nil }
     }
 

@@ -56,7 +56,7 @@ struct AutomationOrderSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
-        .background(NoirSpotlight())
+        .background(NoirSpotlight(.market))
         .onChange(of: priceText) { errorText = nil }
         .onChange(of: quantityText) { errorText = nil }
         .onChange(of: isBuy) { errorText = nil }

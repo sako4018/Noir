@@ -6,9 +6,19 @@ import SwiftUI
 
 /// Silk-lines background behind the content (dark: prototype look, light: plain background + dark lines).
 struct NoirSpotlight: View {
+    let mood: BackgroundMood
+
+    init(_ mood: BackgroundMood = .lively) { self.mood = mood }
+
     var body: some View {
-        SilkBackground()
-            .ignoresSafeArea()
+        Group {
+            if mood == .market {
+                MarketLinesBackground()
+            } else {
+                SilkBackground(mood: mood)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 

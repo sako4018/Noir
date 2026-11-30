@@ -108,7 +108,7 @@ struct InvestView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirSpotlight()
+                NoirSpotlight(.market)
                 VStack(spacing: 0) {
                     header
                     PriceChart(values: shownChartValues, showsAxis: false, allowsScrub: false)

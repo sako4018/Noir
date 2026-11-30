@@ -32,7 +32,7 @@ struct AutomationRecurringSheet: View {
             Spacer()
         }
         .padding(NoirLayout.screenMargin)
-        .background(NoirSpotlight())
+        .background(NoirSpotlight(.market))
         .onChange(of: amountText) { errorText = nil }
     }
 

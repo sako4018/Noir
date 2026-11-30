@@ -60,7 +60,7 @@ struct HistoryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirSpotlight()
+                NoirSpotlight(.quiet)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 24) {

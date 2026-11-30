@@ -19,7 +19,7 @@ struct AllTransactionsView: View {
 
     var body: some View {
         ZStack {
-            NoirSpotlight()
+            NoirSpotlight(.quiet)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if filtered.isEmpty {

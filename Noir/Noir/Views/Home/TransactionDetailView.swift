@@ -20,7 +20,7 @@ struct TransactionDetailView: View {
 
     var body: some View {
         ZStack {
-            NoirSpotlight()
+            NoirSpotlight(.quiet)
             ScrollView {
                 VStack(spacing: 0) {
                     MetalMonogram(letter: transaction.title, size: 72)
