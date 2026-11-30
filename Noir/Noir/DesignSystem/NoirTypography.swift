@@ -13,15 +13,17 @@ enum NoirFont {
     static let secondary   = Font.custom(family, size: 14, relativeTo: .subheadline)
     static let label       = Font.custom(family, size: 12, relativeTo: .caption).weight(.medium)
 
-    /// Registers the bundled font file once at app start.
+    /// Registers the bundled font files once at app start (Marcellus is for the name on the card).
     static func register() {
-        guard let url = Bundle.main.url(forResource: "SofiaSans", withExtension: "ttf") else {
-            print("Noir: SofiaSans.ttf not found in bundle")
-            return
-        }
-        var error: Unmanaged<CFError>?
-        if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
-            print("Noir: font registration failed: \(String(describing: error?.takeRetainedValue()))")
+        for file in ["SofiaSans", "Marcellus-Regular"] {
+            guard let url = Bundle.main.url(forResource: file, withExtension: "ttf") else {
+                print("Noir: \(file).ttf not found in bundle")
+                continue
+            }
+            var error: Unmanaged<CFError>?
+            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                print("Noir: font registration failed: \(String(describing: error?.takeRetainedValue()))")
+            }
         }
     }
 }
