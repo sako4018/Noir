@@ -5,25 +5,36 @@ import SwiftData
 /// iOS tab bar, which floats as glass on current iOS).
 struct RootView: View {
     @Query private var accounts: [Account]
+    @Environment(\.modelContext) private var context
+    /// Debug/screenshots: launch with `-startTab 2` to open a tab, `-demo YES` to skip onboarding.
+    @State private var selectedTab = UserDefaults.standard.integer(forKey: "startTab")
 
     var body: some View {
         if accounts.isEmpty {
             OnboardingView()
+                .onAppear {
+                    #if DEBUG
+                    if UserDefaults.standard.bool(forKey: "demo") {
+                        SampleData.setUp(mainBalance: 2480.5, investingCash: 10000,
+                                         includeSampleHistory: true, context: context)
+                    }
+                    #endif
+                }
         } else {
-            TabView {
-                Tab("Начало", systemImage: "house") {
+            TabView(selection: $selectedTab) {
+                Tab("Начало", systemImage: "house", value: 0) {
                     HomeView()
                 }
-                Tab("Карти", systemImage: "creditcard") {
+                Tab("Карти", systemImage: "creditcard", value: 1) {
                     CardsView()
                 }
-                Tab("Акции", systemImage: "chart.line.uptrend.xyaxis") {
+                Tab("Акции", systemImage: "chart.line.uptrend.xyaxis", value: 2) {
                     InvestView()
                 }
-                Tab("Анализ", systemImage: "chart.pie") {
+                Tab("Анализ", systemImage: "chart.pie", value: 3) {
                     AnalyticsView()
                 }
-                Tab("Профил", systemImage: "person.crop.circle") {
+                Tab("Профил", systemImage: "person.crop.circle", value: 4) {
                     ProfileView()
                 }
             }
