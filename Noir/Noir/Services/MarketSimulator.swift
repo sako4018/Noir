@@ -18,15 +18,55 @@ enum TradeError: LocalizedError {
     }
 }
 
-/// Simulated stock market. Prices move randomly every few seconds. NOT real market data.
+/// The stock market of the training portfolio. Two modes:
+/// - simulated: made-up prices that move randomly every few seconds;
+/// - live (2026-11-30): real US prices from Finnhub, converted to EUR. Trading stays with
+///   practice money either way.
 @Observable
 final class MarketSimulator {
     static let shared = MarketSimulator()
 
     private(set) var assets: [Asset]
+    /// Real prices from Finnhub are on.
+    private(set) var isLive = false
+    /// Last problem with the live feed, shown in Акции.
+    private(set) var liveProblem: String?
     private var timer: Timer?
+    private var feed: FinnhubFeed?
+    private var ticks = 0
+
+    /// Real ETFs and stocks for live mode (USD on the exchange, shown in EUR).
+    private static let liveCatalog: [(String, String, AssetKind)] = [
+        ("SPY", "S&P 500 · SPDR ETF", .etf),
+        ("QQQ", "NASDAQ 100 · Invesco ETF", .etf),
+        ("VT", "Целият свят · Vanguard ETF", .etf),
+        ("AAPL", "Apple", .stock),
+        ("MSFT", "Microsoft", .stock),
+        ("NVDA", "NVIDIA", .stock),
+        ("TSLA", "Tesla", .stock),
+        ("AMZN", "Amazon", .stock),
+        ("GOOGL", "Alphabet (Google)", .stock),
+        ("META", "Meta", .stock),
+        ("NFLX", "Netflix", .stock),
+        ("KO", "Coca-Cola", .stock)
+    ]
+    private static var usdToEur: Double { BankService.rate(from: "USD", to: "EUR") }
+
+    var isMarketOpen: Bool { FinnhubFeed.isMarketOpen }
 
     private init() {
+        assets = []
+        if let key = MarketKeyStore.key {
+            isLive = true
+            assets = Self.liveAssetsFromSaved()
+            startFeed(key: key)
+        } else {
+            assets = Self.simulatedAssets()
+        }
+        save()
+    }
+
+    private static func simulatedAssets() -> [Asset] {
         let catalog: [(String, String, AssetKind, Double)] = [
             ("NDX100", "NASDAQ 100 (симулиран ETF)", .etf, 452.30),
             ("SPX500", "S&P 500 (симулиран ETF)", .etf, 528.10),
@@ -41,8 +81,8 @@ final class MarketSimulator {
             ("BANKX", "Balkan Bank", .stock, 12.90),
             ("PLAY", "PlayWorld Games", .stock, 88.05)
         ]
-        let saved = MarketSimulator.loadSaved()
-        assets = catalog.map { symbol, name, kind, price in
+        let saved = MarketSimulator.loadSaved(storageKey)
+        var assets = catalog.map { symbol, name, kind, price in
             if let state = saved?.assets[symbol], let last = state.history.last {
                 return Asset(symbol: symbol, name: name, kind: kind, price: last,
                              openPrice: state.openPrice, history: state.history)
@@ -51,10 +91,78 @@ final class MarketSimulator {
                          history: MarketSimulator.makeHistory(endingAt: price, kind: kind))
         }
         if let saved {
-            catchUp(since: saved.savedAt)
+            catchUp(&assets, since: saved.savedAt)
         }
+        return assets
+    }
+
+    /// Live assets with the prices remembered from last time (until fresh quotes arrive).
+    private static func liveAssetsFromSaved() -> [Asset] {
+        let saved = loadSaved(liveStorageKey)
+        return liveCatalog.map { symbol, name, kind in
+            let state = saved?.assets[symbol]
+            let last = state?.history.last ?? 0
+            return Asset(symbol: symbol, name: name, kind: kind, price: last,
+                         openPrice: state?.openPrice ?? last, history: state?.history ?? [])
+        }
+    }
+
+    // MARK: - Live prices
+
+    /// Checks the key with one quote, saves it, and switches to real prices.
+    @MainActor
+    func connectLive(key: String) async throws {
+        let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        _ = try await FinnhubFeed.quote("SPY", key: key)
+        MarketKeyStore.save(key)
+        isLive = true
+        assets = Self.liveAssetsFromSaved()
+        startFeed(key: key)
+    }
+
+    /// Back to made-up prices.
+    @MainActor
+    func disconnectLive() {
+        feed?.disconnect()
+        feed = nil
+        MarketKeyStore.remove()
+        isLive = false
+        liveProblem = nil
+        assets = Self.simulatedAssets()
         save()
     }
+
+    private func startFeed(key: String) {
+        let feed = FinnhubFeed(key: key)
+        feed.onTrade = { [weak self] symbol, usd in self?.apply(symbol, usd: usd) }
+        self.feed = feed
+        Task { @MainActor in
+            // Fresh quote for every symbol (12 calls, the free plan allows ~60 per minute).
+            for index in assets.indices {
+                do {
+                    let quote = try await FinnhubFeed.quote(assets[index].symbol, key: key)
+                    let price = Self.round(quote.c * Self.usdToEur)
+                    assets[index].price = price
+                    assets[index].openPrice = Self.round(quote.pc * Self.usdToEur)
+                    if assets[index].history.isEmpty { assets[index].history = [assets[index].openPrice] }
+                    assets[index].history.append(price)
+                    liveProblem = nil
+                } catch {
+                    liveProblem = error.localizedDescription
+                }
+            }
+            save()
+            feed.connect(symbols: assets.map(\.symbol))
+        }
+    }
+
+    @MainActor
+    private func apply(_ symbol: String, usd: Double) {
+        guard let index = assets.firstIndex(where: { $0.symbol == symbol }) else { return }
+        assets[index].price = Self.round(usd * Self.usdToEur)
+    }
+
+    private static func round(_ value: Double) -> Double { (value * 100).rounded() / 100 }
 
     func asset(_ symbol: String) -> Asset? {
         assets.first { $0.symbol == symbol }
@@ -69,13 +177,24 @@ final class MarketSimulator {
     }
 
     private func tick() {
-        step(scale: 1)
+        if isLive {
+            // Real prices change by themselves; remember one point every 30 s for the charts.
+            ticks += 1
+            guard ticks % 15 == 0 else { return }
+            for index in assets.indices where assets[index].price > 0 {
+                assets[index].history.append(assets[index].price)
+                if assets[index].history.count > 240 { assets[index].history.removeFirst() }
+            }
+            save()
+            return
+        }
+        Self.step(&assets, scale: 1)
         save()
     }
 
     /// One random price move for every asset. `scale` > 1 makes a bigger move (used to
     /// cover a long time in fewer steps).
-    private func step(scale: Double) {
+    private static func step(_ assets: inout [Asset], scale: Double) {
         for index in assets.indices {
             // ETFs move less than single stocks.
             let volatility = (assets[index].kind == .etf ? 0.0015 : 0.004) * scale
@@ -102,8 +221,9 @@ final class MarketSimulator {
     }
 
     private static let storageKey = "market.state.v1"
+    private static let liveStorageKey = "market.live.v1"
 
-    private static func loadSaved() -> SavedMarket? {
+    private static func loadSaved(_ storageKey: String) -> SavedMarket? {
         guard let data = UserDefaults.standard.data(forKey: storageKey) else { return nil }
         return try? JSONDecoder().decode(SavedMarket.self, from: data)
     }
@@ -114,13 +234,13 @@ final class MarketSimulator {
             state.assets[asset.symbol] = SavedAsset(openPrice: asset.openPrice, history: asset.history)
         }
         if let data = try? JSONEncoder().encode(state) {
-            UserDefaults.standard.set(data, forKey: Self.storageKey)
+            UserDefaults.standard.set(data, forKey: isLive ? Self.liveStorageKey : Self.storageKey)
         }
     }
 
     /// Moves prices as if the market kept running while the app was closed.
     /// Long gaps are covered in at most 120 bigger steps.
-    private func catchUp(since savedAt: Date) {
+    private static func catchUp(_ assets: inout [Asset], since savedAt: Date) {
         let missedTicks = Date.now.timeIntervalSince(savedAt) / 2.0
         guard missedTicks >= 1 else { return }
         let steps = Int(min(missedTicks, 120))
@@ -132,7 +252,7 @@ final class MarketSimulator {
         if newDay {
             for index in assets.indices { assets[index].openPrice = assets[index].price }
         }
-        for _ in 0..<steps { step(scale: scale) }
+        for _ in 0..<steps { step(&assets, scale: scale) }
     }
 
     private static func makeHistory(endingAt price: Double, kind: AssetKind) -> [Double] {

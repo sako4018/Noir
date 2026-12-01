@@ -6,7 +6,10 @@ struct AssetDetailView: View {
 
     @Query private var holdings: [Holding]
     @Query private var accounts: [Account]
-    @State private var range = 0
+    @State private var period: ChartPeriod = .day
+    @AppStorage("chartCandles") private var showsCandles = true
+    @Query(sort: \Trade.date) private var allTrades: [Trade]
+    private let store = CandleStore.shared
     @State private var tradeIsBuy: Bool?
     @State private var showRecurring = false
     @State private var showOrder = false
@@ -14,11 +17,39 @@ struct AssetDetailView: View {
     private var asset: Asset? { MarketSimulator.shared.asset(symbol) }
     private var owned: Double { holdings.first { $0.symbol == symbol }?.quantity ?? 0 }
 
-    private func slice(_ history: [Double]) -> [Double] {
-        switch range {
-        case 0: return Array(history.suffix(30))
-        case 1: return Array(history.suffix(60))
-        default: return history
+    private var trades: [Trade] { allTrades.filter { $0.symbol == symbol } }
+
+    /// Open, high, low, volume and change for the shown period.
+    private func stats(_ candles: [Candle]) -> some View {
+        let open = candles.first?.open ?? 0
+        let close = candles.last?.close ?? 0
+        let volume = candles.reduce(0) { $0 + $1.volume }
+        let change = open == 0 ? 0 : (close - open) / open * 100
+        func cell(_ title: String, _ value: String) -> some View {
+            HStack {
+                Text(title).foregroundStyle(NoirColor.textSecondary)
+                Spacer()
+                Text(value).foregroundStyle(NoirColor.textPrimary).monospacedDigit()
+            }
+            .font(NoirFont.label)
+        }
+        return Grid(horizontalSpacing: 22, verticalSpacing: 8) {
+            GridRow {
+                cell("Отваряне", MoneyFormat.amount(open))
+                cell("За периода", MoneyFormat.percent(change))
+            }
+            GridRow {
+                cell("Най-висока", MoneyFormat.amount(candles.map(\.high).max() ?? 0))
+                cell("Най-ниска", MoneyFormat.amount(candles.map(\.low).min() ?? 0))
+            }
+            if volume > 0 {
+                GridRow {
+                    cell("Обем", volume >= 1_000_000 ? (volume / 1_000_000).formatted(.number.precision(.fractionLength(1))
+                                                      .locale(Locale(identifier: "bg_BG"))) + " млн."
+                                                   : volume.formatted(.number.locale(Locale(identifier: "bg_BG"))))
+                    cell("Свещи", "\(candles.count)")
+                }
+            }
         }
     }
 
@@ -41,18 +72,37 @@ struct AssetDetailView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .combine)
-                        PriceChart(values: slice(asset.history))
-                            .frame(height: 220)
-                        HStack(spacing: 22) {
-                            ForEach(Array(["Ден", "Седмица", "Месец"].enumerated()), id: \.offset) { i, t in
-                                UnderlineAction(title: t, isSelected: range == i) { range = i }
-                            }
+                        let candles = store.candles(asset, period: period)
+                        HStack {
+                            Spacer()
+                            NoirSegment(options: [(false, "Линия"), (true, "Свещи")], selection: $showsCandles)
+                                .frame(width: 150)
+                        }
+                        ProChart(candles: candles, period: period,
+                                 reference: period == .day ? asset.openPrice : candles.first?.open,
+                                 referenceTitle: period == .day
+                                    ? (MarketSimulator.shared.isLive ? "Затваряне вчера" : "Начало на деня")
+                                    : "Начало на периода",
+                                 trades: trades, showsCandles: showsCandles)
+                        NoirSegment(options: ChartPeriod.allCases.map { ($0, $0.rawValue) }, selection: $period)
+                        if candles.count > 1 { stats(candles) }
+                        if !MarketSimulator.shared.isLive {
+                            Text("Симулирани цени: графиката е от времето, в което приложението е отворено. Истинска история — Профил → Истински цени.")
+                                .font(NoirFont.label)
+                                .foregroundStyle(NoirColor.textSecondary)
+                                .multilineTextAlignment(.center)
+                        } else if let problem = store.problem {
+                            Text(problem).font(NoirFont.label).foregroundStyle(NoirColor.loss)
+                        } else if let source = store.source {
+                            Text("История: \(source)")
+                                .font(NoirFont.label)
+                                .foregroundStyle(NoirColor.textSecondary)
                         }
                         VStack(spacing: 4) {
                             Text("Притежаваш: \(qty(owned)) бр.")
                                 .font(NoirFont.body)
                                 .foregroundStyle(NoirColor.textPrimary)
-                            Text("Цените са симулирани")
+                            Text(MarketSimulator.shared.isLive ? (MarketSimulator.shared.isMarketOpen ? "Истински цени на живо · Finnhub" : "Борсата е затворена · последни цени") : "Цените са симулирани")
                                 .font(NoirFont.label)
                                 .foregroundStyle(NoirColor.textSecondary)
                         }

@@ -11,6 +11,8 @@ struct InvestView: View {
 
     @State private var filter: ListFilter = .all
     @State private var range: ChartRange = .month
+    /// Debug/screenshots: `-openSymbol SPY` opens that stock.
+    @State private var path: [String] = UserDefaults.standard.string(forKey: "openSymbol").map { [$0] } ?? []
 
     private var market: MarketSimulator { MarketSimulator.shared }
     private var cashAccount: Account? { accounts.first { $0.kind == .investing } }
@@ -26,7 +28,7 @@ struct InvestView: View {
 
     private var chartValues: [Double] {
         let held = holdings.compactMap { h in market.asset(h.symbol).map { (h, $0) } }
-        guard !held.isEmpty else { return market.asset("NDX100")?.history ?? [] }
+        guard !held.isEmpty else { return (market.assets.first { $0.kind == .etf })?.history ?? [] }
         let count = held.map { $0.1.history.count }.min() ?? 0
         guard count > 1 else { return [] }
         return (0..<count).map { i in
@@ -98,7 +100,7 @@ struct InvestView: View {
                 ForEach(sorted) { assetLink($0) }
             }
         }
-        Text("Цените са симулирани")
+        Text(MarketSimulator.shared.isLive ? (MarketSimulator.shared.isMarketOpen ? "Истински цени на живо · Finnhub" : "Борсата е затворена · последни цени") : "Цените са симулирани")
             .font(NoirFont.label)
             .foregroundStyle(NoirColor.textSecondary)
             .frame(maxWidth: .infinity)
@@ -106,36 +108,34 @@ struct InvestView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 NoirSpotlight(.market)
-                VStack(spacing: 0) {
-                    header
-                    PriceChart(values: shownChartValues, showsAxis: false, allowsScrub: false)
-                        .frame(height: 110)
-                        .padding(.top, 12)
-                    HStack(spacing: 22) {
-                        ForEach([ChartRange.day, .week, .month], id: \.self) { r in
-                            UnderlineAction(title: rangeTitle(r), isSelected: range == r) { range = r }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header
+                        PriceChart(values: shownChartValues, showsAxis: false, allowsScrub: false)
+                            .frame(height: 110)
+                            .padding(.top, 12)
+                        NoirSegment(options: [ChartRange.day, .week, .month].map { ($0, rangeTitle($0)) },
+                                    selection: $range)
+                            .padding(.horizontal, 40)
+                            .padding(.top, 4)
+                        // Switcher variant C (2026-11-30) instead of the pull-up drawer.
+                        NoirSegment(options: [(ListFilter.all, filterTitle(.all)),
+                                              (.gainers, filterTitle(.gainers)),
+                                              (.losers, filterTitle(.losers))],
+                                    selection: $filter)
+                            .padding(.top, 24)
+                        VStack(alignment: .leading, spacing: 8) {
+                            assetLists
                         }
+                        .padding(.top, 4)
                     }
-                    Spacer(minLength: 0)
+                    .padding(.horizontal, NoirLayout.screenMargin)
+                    .padding(.bottom, 110)   // floating tab bar
                 }
-                .padding(.horizontal, NoirLayout.screenMargin)
-                .padding(.bottom, 240)
-
-                NoirDrawer(closedHeight: 260) {
-                    HStack(spacing: 22) {
-                        ForEach([ListFilter.all, .gainers, .losers], id: \.self) { f in
-                            UnderlineAction(title: filterTitle(f), isSelected: filter == f) { filter = f }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                } content: { _ in
-                    VStack(alignment: .leading, spacing: 8) {
-                        assetLists
-                    }
-                }
+                .scrollIndicators(.hidden)
             }
             .navigationTitle("Акции")
             .toolbar {

@@ -59,12 +59,12 @@ struct PriceChart: View {
                 AreaMark(x: .value("t", p.index),
                          yStart: .value("min", domain.lowerBound),
                          yEnd: .value("Цена", p.value))
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .foregroundStyle(LinearGradient(
                         colors: [NoirColor.accent.opacity(0.25), NoirColor.accent.opacity(0)],
                         startPoint: .top, endPoint: .bottom))
                 LineMark(x: .value("t", p.index), y: .value("Цена", p.value))
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                     .foregroundStyle(NoirColor.accent)
             }
