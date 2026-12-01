@@ -19,6 +19,10 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 8) {
                         NoirWordmark(height: 18, color: NoirColor.textPrimary)
+                        Text("BANKING BEYOND")
+                            .font(.custom("Michroma", size: 11))
+                            .tracking(3.5)
+                            .foregroundStyle(NoirColor.textPrimary.opacity(0.92))
                             .padding(.bottom, 8)
                         Text("Добре дошъл")
                             .font(NoirFont.screenTitle)

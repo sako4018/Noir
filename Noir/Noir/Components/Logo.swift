@@ -76,3 +76,36 @@ struct NoirWordmark: View {
     .padding()
     .background(.black)
 }
+
+/// Big N, small grey "NOIR" and the big light "BANKING BEYOND" line in Michroma
+/// (approved 2026-12-01, NOIR/BANKING BEYOND swapped the same day).
+/// Used on the start screens (lock, create PIN, first launch).
+struct NoirBrandBlock: View {
+    var markWidth: CGFloat = 200
+    var showsTagline = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NoirMark(color: NoirColor.textPrimary, shade: NoirColor.textSecondary)
+                .frame(width: markWidth)
+            // Small grey NOIR above the big light BANKING BEYOND (swapped 2026-12-01).
+            Text("NOIR")
+                .font(.custom(NoirFont.family, size: markWidth * 0.06).weight(.bold))
+                .tracking(markWidth * 0.04)
+                .foregroundStyle(NoirColor.textSecondary)
+                .padding(.top, markWidth * 0.1)
+            if showsTagline {
+                Text("BANKING BEYOND")
+                    .font(.custom("Michroma", size: max(14, markWidth * 0.1)))
+                    .tracking(markWidth * 0.01)
+                    .foregroundStyle(NoirColor.textPrimary)
+                    .shadow(color: NoirColor.textPrimary.opacity(0.35), radius: 6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.top, markWidth * 0.05)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Noir, banking beyond")
+    }
+}

@@ -15,7 +15,7 @@ enum NoirFont {
 
     /// Registers the bundled font files once at app start (Marcellus is for the name on the card).
     static func register() {
-        for file in ["SofiaSans", "Marcellus-Regular"] {
+        for file in ["SofiaSans", "Marcellus-Regular", "Michroma-Regular"] {
             guard let url = Bundle.main.url(forResource: file, withExtension: "ttf") else {
                 print("Noir: \(file).ttf not found in bundle")
                 continue
