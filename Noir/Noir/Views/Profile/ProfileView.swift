@@ -6,6 +6,9 @@ struct ProfileView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("appearance") private var appearanceRaw = Appearance.dark.rawValue
     @AppStorage("privacyLockOn") private var privacyLockOn = false
+    @AppStorage(AppLock.faceIDKey) private var faceIDLogin = true
+    @State private var changingPIN = false
+    @State private var showLiveMarket = false
     @AppStorage("userName") private var userName = "Потребител"
 
     @Query(sort: \Account.name) private var accounts: [Account]
@@ -54,6 +57,7 @@ struct ProfileView: View {
                                 titleVisibility: .visible) {
                 Button("Изтрий всичко", role: .destructive) {
                     SampleData.reset(context: context)
+                    AppLock.clear()
                 }
                 Button("Отказ", role: .cancel) {}
             } message: {
@@ -111,29 +115,14 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 0) {
             CapsCaption(text: "Настройки").padding(.bottom, 6)
             line
-            Menu {
-                Picker("Тема", selection: $appearanceRaw) {
-                    ForEach(Appearance.allCases) { item in
-                        Text(item.title).tag(item.rawValue)
-                    }
-                }
-            } label: {
-                HStack {
-                    Text("Тема")
-                        .font(NoirFont.body)
-                        .foregroundStyle(NoirColor.textPrimary)
-                    Spacer()
-                    Text(currentAppearance.title)
-                        .font(NoirFont.secondary)
-                        .foregroundStyle(NoirColor.textSecondary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11))
-                        .foregroundStyle(NoirColor.textSecondary)
-                }
-                .frame(minHeight: 48)
-                .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Тема")
+                    .font(NoirFont.body)
+                    .foregroundStyle(NoirColor.textPrimary)
+                NoirSegment(options: Appearance.allCases.map { ($0.rawValue, $0.title) },
+                            selection: $appearanceRaw)
             }
-            .accessibilityLabel("Тема: \(currentAppearance.title)")
+            .padding(.vertical, 12)
             line
             Toggle(isOn: $privacyLockOn) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -148,6 +137,64 @@ struct ProfileView: View {
             .tint(NoirColor.accent)
             .frame(minHeight: 48)
             .padding(.vertical, 4)
+            line
+            if AppLock.biometryAvailable {
+                Toggle(isOn: $faceIDLogin) {
+                    Text("Вход с \(AppLock.biometryName)")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                }
+                .tint(NoirColor.accent)
+                .frame(minHeight: 48)
+                line
+            }
+            Button { showLiveMarket = true } label: {
+                HStack {
+                    Text("Истински цени на акциите")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                    Spacer()
+                    Text(MarketSimulator.shared.isLive ? "Включени" : "Изключени")
+                        .font(NoirFont.secondary)
+                        .foregroundStyle(NoirColor.textSecondary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13))
+                        .foregroundStyle(NoirColor.textSecondary)
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showLiveMarket) {
+                LiveMarketSheet()
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(NoirColor.sheet)
+                    .presentationCornerRadius(NoirLayout.sheetRadius)
+            }
+            line
+            Button { changingPIN = true } label: {
+                HStack {
+                    Text("Смени ПИН")
+                        .font(NoirFont.body)
+                        .foregroundStyle(NoirColor.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13))
+                        .foregroundStyle(NoirColor.textSecondary)
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fullScreenCover(isPresented: $changingPIN) {
+                CreatePinView(askFaceID: false) { changingPIN = false }
+                    .overlay(alignment: .topTrailing) {
+                        Button("Отказ") { changingPIN = false }
+                            .font(NoirFont.secondary)
+                            .foregroundStyle(NoirColor.textSecondary)
+                            .padding(20)
+                    }
+            }
             line
             NavigationLink(value: ProfileRoute.notifications) {
                 HStack {

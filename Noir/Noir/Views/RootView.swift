@@ -12,8 +12,31 @@ struct RootView: View {
     @AppStorage("privacyLockOn") private var privacyLockOn = false
     /// Debug/screenshots: launch with `-startTab 2` to open a tab, `-demo YES` to skip onboarding.
     @State private var selectedTab = UserDefaults.standard.integer(forKey: "startTab")
+    /// A PIN exists (login like a bank app, 2026-11-30).
+    @AppStorage(AppLock.pinSetKey) private var pinSet = false
+    /// Debug/screenshots: `-skipLock YES` opens without the lock screen.
+    @State private var isUnlocked = Self.skipLock
+
+    private static var skipLock: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "skipLock")
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
+        content
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .background else { return }
+                if privacyLockOn { hideBalances = true }
+                // Leaving the app locks it again.
+                if pinSet && !Self.skipLock { isUnlocked = false }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if accounts.isEmpty {
             OnboardingView()
                 .onAppear {
@@ -24,6 +47,12 @@ struct RootView: View {
                     }
                     #endif
                 }
+        } else if !pinSet {
+            CreatePinView { withAnimation(.easeOut(duration: 0.35)) { isUnlocked = true } }
+                .transition(.opacity)
+        } else if !isUnlocked {
+            LockScreen { withAnimation(.easeOut(duration: 0.35)) { isUnlocked = true } }
+                .transition(.opacity)
         } else {
             TabView(selection: $selectedTab) {
                 Tab("Начало", systemImage: "house", value: 0) {
@@ -51,9 +80,6 @@ struct RootView: View {
             .overlay(alignment: .bottom) {
                 NoirTabBar(selection: $selectedTab)
                     .padding(.bottom, 6)
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .background && privacyLockOn { hideBalances = true }
             }
             .task {
                 // Recurring buys and price orders run in the background on every tab.
