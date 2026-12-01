@@ -10,8 +10,9 @@
 .silk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 30px;border-radius:25px;background:linear-gradient(135deg,#f3f4f6,#c9ccd1 45%,#9da1a7);color:#141416;font-weight:700;font-size:15px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 #fff;font-family:inherit}
 .btn.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-.phone{position:relative;width:280px;aspect-ratio:1206/2622;border-radius:46px;padding:10px;background:linear-gradient(140deg,#6a6c70,#1c1d20 35%,#3c3d41 65%,#0e0e10);box-shadow:0 50px 100px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.14)}
-.phone img{width:100%;height:100%;border-radius:37px;display:block;object-fit:cover}
+.phone{position:relative;width:280px;aspect-ratio:1206/2622;border-radius:44px;padding:6px;background:#050505;box-shadow:0 0 0 1.5px #2a2a2d,0 40px 90px rgba(0,0,0,.7)}
+.phone img{width:100%;height:100%;border-radius:38px;display:block;object-fit:cover}
+.phone:after{content:"";position:absolute;left:50%;top:3.2%;width:30%;height:3.6%;transform:translateX(-50%);border-radius:99px;background:#000}
 /* card */
 .card{position:relative;width:440px;aspect-ratio:85.6/53.98;border-radius:22px;overflow:hidden;flex:none}
 .card.platinum{background:linear-gradient(118deg,#c4c7cc,#eef0f2 28%,#b6bac0 52%,#e6e8eb 74%,#a9adb3);color:#2a2b2e;box-shadow:0 50px 90px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.9)}
