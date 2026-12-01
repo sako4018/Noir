@@ -185,6 +185,38 @@ struct MarketLinesBackground: View {
     }
 }
 
+/// Soft accent for the grey background (Cards tab, graphite card in front, 2026-11-30):
+/// fine silk lines twisted into a slow spiral low on the screen, different from the card's ribbon.
+struct SilkSpiral: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                let W = Double(size.width), H = Double(size.height)
+                let cx = W * 0.62, cy = H * 0.74
+                let turn = time / 60 * 2 * Double.pi          // one full turn per minute
+                let rings = 55
+                for i in 0..<rings {
+                    let u = Double(i) / Double(rings - 1)
+                    // Each line is an ellipse, a bit larger and rotated further: together a twisted spiral.
+                    let rx = W * (0.18 + 0.55 * u)
+                    let ry = rx * (0.30 + 0.08 * sin(u * 6 + time / 7))
+                    let angle = -0.5 + u * 1.5 + turn * (0.4 + 0.6 * (1 - u))
+                    var path = Path(ellipseIn: CGRect(x: -rx, y: -ry, width: 2 * rx, height: 2 * ry))
+                    path = path.applying(CGAffineTransform(rotationAngle: angle)
+                        .concatenating(CGAffineTransform(translationX: cx, y: cy)))
+                    let alpha = 0.015 + 0.06 * pow(sin(u * Double.pi), 1.5)
+                    context.stroke(path, with: .color(.white.opacity(alpha)), lineWidth: 0.5)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 #Preview {
     SilkBackground().ignoresSafeArea()
 }

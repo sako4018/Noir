@@ -7,16 +7,38 @@ import SwiftUI
 /// Silk-lines background behind the content (dark: prototype look, light: plain background + dark lines).
 struct NoirSpotlight: View {
     let mood: BackgroundMood
+    /// Lifts the black to a soft grey (Cards tab, when the black graphite card is in front, 2026-11-30).
+    var lifted: Bool = false
+    @Environment(\.colorScheme) private var scheme
 
-    init(_ mood: BackgroundMood = .lively) { self.mood = mood }
+    init(_ mood: BackgroundMood = .lively, lifted: Bool = false) {
+        self.mood = mood
+        self.lifted = lifted
+    }
 
     var body: some View {
         Group {
             if mood == .market {
-                MarketLinesBackground()
+                // Акции: plain background, no lines (asked 2026-11-30).
+                if scheme == .dark {
+                    LinearGradient(colors: [Color(white: 0.075), .black],
+                                   startPoint: .bottomLeading, endPoint: .topTrailing)
+                } else {
+                    NoirColor.background
+                }
             } else {
                 SilkBackground(mood: mood)
             }
+        }
+        .overlay {
+            // Clean, lighter grey without the silk lines (the graphite card already has them).
+            ZStack {
+                LinearGradient(colors: [Color(white: 0.27), Color(white: 0.17)],
+                               startPoint: .top, endPoint: .bottom)
+                SilkSpiral()
+            }
+            .opacity(lifted && scheme == .dark ? 1 : 0)
+                .animation(.easeInOut(duration: 0.45), value: lifted)
         }
         .ignoresSafeArea()
     }

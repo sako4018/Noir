@@ -63,10 +63,14 @@ struct PlatinumCard: View {
     var isFrozen: Bool = false
     /// Where the light falls, roughly -1...1 on each axis (phone tilt or drag).
     var shine: CGPoint = .zero
+    /// Virtual cards are graphite with silk lines and a silver edge (approved 2026-11-30).
+    var isGraphite: Bool = false
 
     /// ISO card size 85.60 × 53.98 mm.
     static let aspect: CGFloat = 85.60 / 53.98
-    private let ink = Color(red: 0.11, green: 0.11, blue: 0.12)
+    private var ink: Color { isGraphite ? Color(white: 0.86) : Color(red: 0.11, green: 0.11, blue: 0.12) }
+    /// Engraved text: dark grey on platinum, light silver on graphite.
+    private var textInk: Color { isGraphite ? Color(white: 0.84) : Color(red: 0.16, green: 0.17, blue: 0.19) }
 
     /// Soft specular band plus a faint hot spot that slide across the metal with `shine`.
     private func shineLayer(width w: CGFloat, height h: CGFloat) -> some View {
@@ -93,15 +97,37 @@ struct PlatinumCard: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .topLeading) {
-                PlatinumSurface()
+                if isGraphite {
+                    GraphiteSurface()
+                    // Big N in the middle, raised out of the graphite.
+                    NoirMark(color: Color(white: 0.17), shade: Color(white: 0.30))
+                        .frame(width: w * 0.6)
+                        // Grey edge all around, like the silver one (2026-11-30).
+                        .shadow(color: Color(white: 0.42), radius: 0, x: 1, y: 0)
+                        .shadow(color: Color(white: 0.42), radius: 0, x: -1, y: 0)
+                        .shadow(color: Color(white: 0.42), radius: 0, x: 0, y: 1)
+                        .shadow(color: Color(white: 0.42), radius: 0, x: 0, y: -1)
+                        .shadow(color: .black.opacity(0.85), radius: 2, x: 0, y: 2)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    shineLayer(width: w, height: geo.size.height)
+                        .opacity(0.35)
+                        .allowsHitTesting(false)
+                } else {
+                    PlatinumSurface()
 
-                shineLayer(width: w, height: geo.size.height)
-                    .allowsHitTesting(false)
+                    shineLayer(width: w, height: geo.size.height)
+                        .allowsHitTesting(false)
 
-                NoirMark(color: .black, shade: .black)
-                    .frame(width: w * 0.6)
-                    .opacity(0.07)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Big N with a grey edge so it stands out of the metal (2026-11-30).
+                    NoirMark(color: Color(white: 0.9), shade: Color(white: 0.8))
+                        .frame(width: w * 0.6)
+                        .shadow(color: Color(white: 0.52), radius: 0, x: 1, y: 0)
+                        .shadow(color: Color(white: 0.52), radius: 0, x: -1, y: 0)
+                        .shadow(color: Color(white: 0.52), radius: 0, x: 0, y: 1)
+                        .shadow(color: Color(white: 0.52), radius: 0, x: 0, y: -1)
+                        .shadow(color: .black.opacity(0.18), radius: 2, x: 1, y: 2)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
 
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center) {
@@ -131,8 +157,8 @@ struct PlatinumCard: View {
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: w * 0.87 / 1.12, alignment: .leading)
                         .scaleEffect(x: 1.12, y: 1, anchor: .leading)
-                        .foregroundStyle(Color(red: 0.16, green: 0.17, blue: 0.19))
-                        .engraved()
+                        .foregroundStyle(textInk)
+                        .engraved(dark: isGraphite)
 
                     HStack(alignment: .lastTextBaseline) {
                         Text(holder)
@@ -143,14 +169,14 @@ struct PlatinumCard: View {
                             .frame(maxWidth: w * 0.55, alignment: .leading)
                             .scaleEffect(x: 1.3, y: 1, anchor: .leading)
                             .frame(width: w * 0.72, alignment: .leading)
-                            .foregroundStyle(Color(red: 0.16, green: 0.17, blue: 0.19))
-                            .engraved()
+                            .foregroundStyle(textInk)
+                            .engraved(dark: isGraphite)
                         Spacer()
                         Text(expiry)
                             .font(.custom("Marcellus", size: w * 0.032))
                             .tracking(w * 0.006)
                             .foregroundStyle(ink.opacity(0.8))
-                            .engraved()
+                            .engraved(dark: isGraphite)
                     }
                     .padding(.top, w * 0.03)
                 }
@@ -168,8 +194,22 @@ struct PlatinumCard: View {
         }
         .aspectRatio(Self.aspect, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
+        .overlay {
+            if isGraphite {
+                // Polished silver edge with a thin dark line inside it.
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.55),
+                                                          Color(white: 0.85), Color(white: 0.5)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing),
+                                  lineWidth: 2)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(.black.opacity(0.6), lineWidth: 1)
+                    .padding(2)
+            } else {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(.white.opacity(0.35), lineWidth: 0.8)
+            }
+        }
         .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Карта Noir \(tier), завършваща на \(number.suffix(4))\(isFrozen ? ", замразена" : "")")
@@ -208,16 +248,48 @@ private struct PlatinumSurface: View {
     }
 }
 
+/// Dark graphite with the fine white silk lines from the app background (approved 2026-11-30).
+private struct GraphiteSurface: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.13), Color(white: 0.065)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Canvas { context, size in
+                let W = size.width, H = size.height
+                let lines = 46
+                for i in 0..<lines {
+                    let u = CGFloat(i) / CGFloat(lines - 1)
+                    var path = Path()
+                    path.move(to: CGPoint(x: -0.05 * W, y: (1.1 - u * 0.15) * H))
+                    path.addCurve(to: CGPoint(x: 1.05 * W, y: (0.15 + u * 0.26) * H),
+                                  control1: CGPoint(x: 0.28 * W, y: (0.74 - u * 0.33) * H),
+                                  control2: CGPoint(x: 0.51 * W, y: (-0.07 + u * 0.59) * H))
+                    let alpha = 0.05 + 0.22 * pow(1 - u, 1.3)
+                    context.stroke(path, with: .color(.white.opacity(alpha)), lineWidth: 0.5)
+                }
+            }
+        }
+    }
+}
+
 private extension View {
     /// Light edge below and dark edge above, so text looks pressed into the metal.
-    func engraved() -> some View {
-        shadow(color: .white.opacity(0.7), radius: 0, x: 0, y: 1)
-            .shadow(color: .black.opacity(0.15), radius: 0, x: 0, y: -0.5)
+    /// `dark`: on graphite the light comes from above, so the dark edge goes on top.
+    func engraved(dark: Bool = false) -> some View {
+        shadow(color: dark ? .black.opacity(0.8) : .white.opacity(0.7), radius: 0, x: 0, y: dark ? -1 : 1)
+            .shadow(color: dark ? .white.opacity(0.08) : .black.opacity(0.15), radius: 0, x: 0, y: dark ? 0.5 : -0.5)
     }
 }
 
 #Preview {
     PlatinumCard(number: "7412 0583 9921 4821", holder: "DEMIRDJIAN", expiry: "12/29")
+        .padding(20)
+        .background(.black)
+}
+
+#Preview("Graphite") {
+    PlatinumCard(number: "7023 5518 9042 4821", holder: "DEMIRDJIAN", expiry: "12/29",
+                 tier: "VIRTUAL", isGraphite: true)
         .padding(20)
         .background(.black)
 }

@@ -47,8 +47,10 @@ struct MoneyActions: View {
 
 /// Small circle button: while the finger is down (or the pointer hovers on iPad/Mac) it lights
 /// up and its name appears above it (requested 2026-11-30).
-private struct RevealCircleStyle: ButtonStyle {
+struct RevealCircleStyle: ButtonStyle {
     let title: String
+    /// false = no name bubble on press (when the name is already written under the circle).
+    var showsBubble = true
     @State private var isHovering = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -75,7 +77,7 @@ private struct RevealCircleStyle: ButtonStyle {
                     .background(.ultraThinMaterial, in: Capsule())
                     .fixedSize()
                     .offset(y: -34)
-                    .opacity(active ? 1 : 0)
+                    .opacity(active && showsBubble ? 1 : 0)
                     .scaleEffect(active ? 1 : 0.8, anchor: .bottom)
                     .allowsHitTesting(false)
             }

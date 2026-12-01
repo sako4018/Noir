@@ -9,9 +9,19 @@ struct CardsView: View {
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
     @AppStorage("userName") private var userName = "Потребител"
     @AppStorage("hideBalances") private var hideBalances = false
-    @State private var selection = 0
+    /// Debug/screenshots: `-startCard 1` opens on the second card.
+    @State private var selection = UserDefaults.standard.integer(forKey: "startCard")
     @State private var showDetails = false
     @State private var showLimit = false
+    @State private var paying = false
+    #if DEBUG
+    private static var autoPaid = false
+    #endif
+    /// Lower part: recent payments or the list of cards (switcher variant C, 2026-11-30).
+    @State private var lower: Lower = .payments
+    enum Lower: Hashable { case payments, cards }
+    /// Cards arrive tilted like on Home and stand up when the tab opens (2026-11-30).
+    @State private var upright = false
 
     /// Metal card first, then the rest (same order as Home).
     private var cards: [Card] {
@@ -30,8 +40,9 @@ struct CardsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                NoirSpotlight()
+                NoirSpotlight(lifted: selectedCard?.isVirtual == true)
 
+                ScrollView {
                 VStack(spacing: 0) {
                     Text("Карти")
                         .font(NoirFont.screenTitle)
@@ -43,12 +54,29 @@ struct CardsView: View {
 
                     if let card = selectedCard {
                         CardStack(cards: cards, holder: CardNumber.holderName(userName),
-                                  selection: $selection)
+                                  selection: $selection, upright: upright)
                         CardControls(card: card, save: save,
                                      showDetails: { showDetails = true },
                                      showLimit: { showLimit = true },
-                                     addCard: addVirtualCard)
+                                     addCard: addVirtualCard,
+                                     pay: { paying = true })
                             .padding(.top, 14)
+                            .opacity(upright ? 1 : 0)
+                            .offset(y: upright ? 0 : 24)
+
+                        NoirSegment(options: [(Lower.payments, "Плащания"), (.cards, "Моите карти")],
+                                    selection: $lower)
+                            .padding(.horizontal, NoirLayout.screenMargin)
+                            .padding(.top, 22)
+
+                        Group {
+                            switch lower {
+                            case .payments: paymentsList
+                            case .cards: cardsList
+                            }
+                        }
+                        .padding(.horizontal, NoirLayout.screenMargin)
+                        .padding(.top, 12)
                     } else {
                         Text("Още нямаш карти")
                             .font(NoirFont.body)
@@ -56,30 +84,34 @@ struct CardsView: View {
                             .padding(.top, 60)
                         UnderlineAction(title: "+ Нова карта", isPrimary: true, action: addVirtualCard)
                     }
-                    Spacer(minLength: 0)
                 }
-                .padding(.bottom, 150)
-
-                NoirDrawer(closedHeight: 150) {
-                    CapsCaption(text: "ПОСЛЕДНО С ТАЗИ КАРТА")
-                        .padding(.bottom, 4)
-                } content: { _ in
-                    if recent.isEmpty {
-                        Text("Още няма плащания")
-                            .font(NoirFont.secondary)
-                            .foregroundStyle(NoirColor.textSecondary)
-                            .padding(.top, 8)
-                    } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(recent) { row($0) }
-                        }
-                    }
+                .padding(.bottom, 110)   // floating tab bar
                 }
+                .scrollIndicators(.hidden)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear {
+                upright = false
+                withAnimation(.spring(response: 0.7, dampingFraction: 0.72).delay(0.05)) { upright = true }
+            }
+            .onDisappear { upright = false }
+            #if DEBUG
+            .task {
+                // Screenshots only: `-autoPay YES` opens the payment once per launch.
+                if UserDefaults.standard.bool(forKey: "autoPay") && !Self.autoPaid {
+                    Self.autoPaid = true
+                    paying = true
+                }
+            }
+            #endif
+            .fullScreenCover(isPresented: $paying) {
+                if let card = selectedCard {
+                    PaymentView(card: card, holder: CardNumber.holderName(userName))
+                }
+            }
             .sheet(isPresented: $showDetails) {
                 if let card = selectedCard {
-                    CardDetailsSheet(card: card)
+                    CardDetailsSheet(card: card, onDelete: { delete(card) })
                         .presentationDetents([.medium])
                         .presentationBackground(NoirColor.sheet)
                         .presentationCornerRadius(NoirLayout.sheetRadius)
@@ -92,6 +124,59 @@ struct CardsView: View {
                         .presentationBackground(NoirColor.sheet)
                         .presentationCornerRadius(NoirLayout.sheetRadius)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var paymentsList: some View {
+        if recent.isEmpty {
+            Text("Още няма плащания")
+                .font(NoirFont.secondary)
+                .foregroundStyle(NoirColor.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(recent) { row($0) }
+            }
+        }
+    }
+
+    private var cardsList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                Button {
+                    selection = index
+                } label: {
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(card.isVirtual
+                                  ? AnyShapeStyle(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.06)],
+                                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                                  : AnyShapeStyle(LinearGradient(colors: [Color(white: 0.93), Color(white: 0.7)],
+                                                                 startPoint: .topLeading, endPoint: .bottomTrailing)))
+                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(white: 0.7), lineWidth: card.isVirtual ? 0.8 : 0))
+                            .frame(width: 44, height: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(card.name)
+                                .font(NoirFont.body.weight(.semibold))
+                                .foregroundStyle(NoirColor.textPrimary)
+                            Text("•• \(card.last4)\(card.isFrozen ? " · замразена" : "")")
+                                .font(NoirFont.label)
+                                .foregroundStyle(NoirColor.textSecondary)
+                        }
+                        Spacer()
+                        if index == min(selection, cards.count - 1) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(NoirColor.textPrimary)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Divider().overlay(NoirColor.divider)
             }
         }
     }
@@ -119,6 +204,15 @@ struct CardsView: View {
 
     private func save() {
         try? modelContext.save()
+    }
+
+    private func delete(_ card: Card) {
+        showDetails = false
+        selection = 0
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            modelContext.delete(card)
+            save()
+        }
     }
 
     private func addVirtualCard() {

@@ -7,6 +7,7 @@ struct CardControls: View {
     let showDetails: () -> Void
     let showLimit: () -> Void
     let addCard: () -> Void
+    let pay: () -> Void
     @AppStorage("hideBalances") private var hideBalances = false
 
     private var progress: Double {
@@ -15,6 +16,21 @@ struct CardControls: View {
     }
 
     private var isOver: Bool { card.spentThisMonth > card.monthlyLimit }
+
+    private func circle(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 6) {
+            Button(action: action) {
+                Image(systemName: symbol).font(.system(size: 17, weight: .regular))
+            }
+            .buttonStyle(RevealCircleStyle(title: title, showsBubble: false))
+            .accessibilityLabel(title)
+            Text(title)
+                .font(NoirFont.label)
+                .foregroundStyle(NoirColor.textSecondary)
+                .fixedSize()
+                .accessibilityHidden(true)
+        }
+    }
 
     private func plain(_ value: Double) -> String {
         MoneyFormat.amount(value).replacingOccurrences(of: " €", with: "").replacingOccurrences(of: "\u{00A0}€", with: "")
@@ -41,24 +57,53 @@ struct CardControls: View {
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Rectangle()
-                            .fill(isOver ? NoirColor.loss : NoirColor.accent)
+                            .fill(isOver ? NoirColor.loss : NoirColor.textPrimary.opacity(0.85))
                             .frame(width: geo.size.width * (hideBalances ? 0 : progress))
                     }
                 }
                 .padding(.horizontal, 40)
                 .padding(.top, 10)
 
-            HStack(spacing: 18) {
-                UnderlineAction(title: card.isFrozen ? "Размрази" : "Замрази") {
+            // Variant 1 (approved 2026-11-30): like Home — small circles with names, big metal "Плати".
+            HStack(alignment: .top, spacing: 12) {
+                circle(card.isFrozen ? "Размрази" : "Замрази",
+                       symbol: card.isFrozen ? "sun.max" : "snowflake") {
                     card.isFrozen.toggle()
                     save()
                 }
-                UnderlineAction(title: "Детайли", action: showDetails)
-                UnderlineAction(title: "Лимит", action: showLimit)
-                UnderlineAction(title: "+ Нова карта", isPrimary: true, action: addCard)
+                circle("Детайли", symbol: "eye", action: showDetails)
+                Button(action: pay) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "wave.3.right")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("Плати")
+                            .font(NoirFont.body.weight(.bold))
+                    }
+                    .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.13))
+                    .padding(.horizontal, 24)
+                    .frame(height: 50)
+                    .background(
+                        LinearGradient(stops: [
+                            .init(color: Color(white: 0.92), location: 0),
+                            .init(color: Color(white: 0.78), location: 0.55),
+                            .init(color: Color(white: 0.64), location: 1)
+                        ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.35), radius: 10, y: 5)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Плати безконтактно")
+                circle("Лимит", symbol: "gauge.with.needle", action: showLimit)
             }
-            .padding(.top, 10)
+            .padding(.top, 16)
             .sensoryFeedback(.selection, trigger: card.isFrozen)
+
+            Button("+ Нова карта", action: addCard)
+                .font(NoirFont.secondary)
+                .foregroundStyle(NoirColor.textSecondary)
+                .frame(minHeight: 36)
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
     }

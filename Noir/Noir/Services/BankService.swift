@@ -6,6 +6,8 @@ enum BankError: LocalizedError {
     case insufficientFunds
     case missingRecipient
     case sameAccount
+    case cardFrozen
+    case overLimit
 
     var errorDescription: String? {
         switch self {
@@ -13,6 +15,8 @@ enum BankError: LocalizedError {
         case .insufficientFunds: return "Нямаш достатъчно пари в тази сметка."
         case .missingRecipient: return "Въведи на кого изпращаш."
         case .sameAccount: return "Избери две различни сметки."
+        case .cardFrozen: return "Картата е замразена. Размрази я, за да плащаш."
+        case .overLimit: return "Плащането минава месечния лимит на картата."
         }
     }
 }
@@ -36,6 +40,22 @@ enum BankService {
         account.balance -= amount
         context.insert(Transaction(title: recipient, category: .transfer, amount: -amount,
                                    currency: account.currency, note: note, accountID: account.id))
+        try context.save()
+    }
+
+    /// Simulated contactless payment with a card (2026-11-30): money leaves the main account,
+    /// the card's monthly spending grows, and the payment appears in История.
+    static func pay(_ amount: Double, at merchant: String, category: TransactionCategory,
+                    with card: Card, from account: Account, context: ModelContext) throws {
+        guard amount > 0 else { throw BankError.invalidAmount }
+        guard !card.isFrozen else { throw BankError.cardFrozen }
+        guard card.spentThisMonth + amount <= card.monthlyLimit else { throw BankError.overLimit }
+        guard account.balance >= amount else { throw BankError.insufficientFunds }
+        account.balance -= amount
+        card.spentThisMonth += amount
+        context.insert(Transaction(title: merchant, category: category, amount: -amount,
+                                   currency: account.currency, note: "Карта •• \(card.last4)",
+                                   accountID: account.id))
         try context.save()
     }
 
