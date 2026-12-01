@@ -1,0 +1,98 @@
+<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карти — Noir</title><meta name="description" content="Платинена и графитена карта на Noir."><meta name="theme-color" content="#000000">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="page.css">
+<script src="noir.js"></script><script src="nav.js"></script>
+<style>
+.duo{display:flex;justify-content:center;gap:60px;margin-top:60px;perspective:1600px;flex-wrap:wrap}
+.duo figure{margin:0;text-align:center}
+.duo figcaption{margin-top:26px;font-size:12px;letter-spacing:.4em;color:#8e8e93}
+.duo .card{transition:transform .25s ease-out}
+.spin .card{animation:sway 10s ease-in-out infinite}
+.spin.b .card{animation-delay:-5s}
+@keyframes sway{0%,100%{transform:rotateY(-16deg) rotateX(8deg)}50%{transform:rotateY(16deg) rotateX(3deg)}}
+.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:70px;align-items:center}
+.detail.rev>div:first-child{order:2}
+.stage{display:flex;justify-content:center;perspective:1600px}
+.specs{margin-top:30px;border-top:1px solid #1c1c1e}
+.specs div{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #1c1c1e;font-size:16px}
+.specs span{color:#77777c}.specs b{font-weight:400;color:#eee;text-align:right}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:50px}
+.tool{border-radius:26px;padding:28px 24px;background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));box-shadow:inset 0 0 0 1px #232326;backdrop-filter:blur(8px)}
+.tool b{display:block;font-size:19px;margin:22px 0 6px}.tool span{color:#8a8a8f;font-size:14px;line-height:1.5}
+.ic{height:56px;display:flex;align-items:center}
+.circle{width:52px;height:52px;border-radius:26px;box-shadow:inset 0 0 0 1px #3a3a3d;display:grid;place-items:center;font-size:20px;color:#ddd}
+.limit{width:100%}.limit .tr{height:4px;border-radius:2px;background:#222;overflow:hidden}.limit .fl{height:100%;width:0;background:linear-gradient(90deg,#9da1a7,#f3f4f6);box-shadow:0 0 8px rgba(255,255,255,.5);transition:width 2s .4s cubic-bezier(.2,.8,.2,1)}
+.in .limit .fl{width:62%}
+.limit small{display:flex;justify-content:space-between;color:#8a8a8f;font-size:12px;margin-top:10px}
+.num{font-family:Michroma;font-size:14px;letter-spacing:.06em;color:#ddd}
+.num i{font-style:normal;filter:blur(5px);transition:filter .6s}.tool:hover .num i{filter:none}
+.frost .card{filter:saturate(.3) brightness(1.15)}
+.ice{position:relative}.ice:after{content:"❄";position:absolute;right:-6px;top:-6px;font-size:16px;color:#cfe8ff;text-shadow:0 0 10px #9cf}
+@media(max-width:900px){.detail{grid-template-columns:1fr;gap:40px;text-align:center}.detail.rev>div:first-child{order:0}.lead{margin-left:auto;margin-right:auto}.specs{text-align:left}.tools{grid-template-columns:1fr 1fr}.duo{gap:40px}}
+</style></head><body>
+<canvas id="bg"></canvas>
+<main>
+  <section class="phero">
+    <h1 class="reveal">Две карти.<br>Един знак.</h1>
+    <p class="reveal">Платина за всеки ден и графит за онлайн. И двете са в приложението, а N-то на тях е релефно.</p>
+    <div class="duo reveal"><figure class="spin" id="d1"></figure><figure class="spin b" id="d2"></figure></div>
+  </section>
+
+  <section class="sec detail">
+    <div class="stage reveal" id="pStage"></div>
+    <div class="reveal">
+      <h2 class="h2">Платина.</h2>
+      <p class="lead">Четкан метален блясък, който се мени с ъгъла. Картата за всеки ден.</p>
+      <div class="specs">
+        <div><span>Вид</span><b>Основна карта</b></div>
+        <div><span>Повърхност</span><b>Четкан метал, релефно N</b></div>
+        <div><span>Месечен лимит</span><b>до 5 000 €</b></div>
+        <div><span>Плащане</span><b>Face ID или 6-цифрен ПИН</b></div>
+        <div><span>Размер</span><b>85,6 × 54 мм</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec detail rev">
+    <div class="stage reveal" id="gStage"></div>
+    <div class="reveal">
+      <h2 class="h2">Графит.</h2>
+      <p class="lead">Копринени нишки и сребърен кант. Виртуална карта за покупки онлайн.</p>
+      <div class="specs">
+        <div><span>Вид</span><b>Виртуална карта</b></div>
+        <div><span>Повърхност</span><b>Графит с копринени нишки</b></div>
+        <div><span>Месечен лимит</span><b>до 2 000 €</b></div>
+        <div><span>Създаване</span><b>Веднага, в приложението</b></div>
+        <div><span>Изтриване</span><b>С едно докосване</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="center reveal"><h2 class="h2">Всичко е в ръцете ти.</h2><p class="lead">Под картата в приложението стоят четири неща.</p></div>
+    <div class="tools reveal" id="tools">
+      <div class="tool"><div class="ic"><div class="circle ice">❄</div></div><b>Замрази</b><span>Изгубил си я? Едно докосване и картата спира.</span></div>
+      <div class="tool"><div class="ic limit"><div style="width:100%"><div class="tr"><div class="fl"></div></div><small><span>3 100 €</span><span>5 000 €</span></small></div></div><b>Лимит</b><span>Сребърна лента показва колко си похарчил този месец.</span></div>
+      <div class="tool"><div class="ic"><div class="num">7148 <i>1344 5471</i> 7310</div></div><b>Детайли</b><span>Номерът стои скрит, докато не го поискаш. Мини с мишката.</span></div>
+      <div class="tool"><div class="ic"><div class="circle">+</div></div><b>Нова карта</b><span>Нова графитена карта за секунда. Ненужната я триеш.</span></div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <h2 class="h2 reveal">Избери своя метал.</h2>
+    <p class="lead reveal" style="margin:18px auto 34px">И двете карти идват с поканата.</p>
+    <a class="btn reveal" href="index.html#9">Заяви покана</a>
+  </section>
+</main>
+<footer class="pfoot"><span>NOIR · личен проект, не е истинска банка. Всичко е симулирано.</span><a href="https://github.com/sako4018/Noir">Код в GitHub</a></footer>
+<script>
+mountNav('cards.html');
+silk(bg,{threads:70,alpha:.12,speed:.5});
+const small=innerWidth<820;
+d1.innerHTML=CARD('platinum',small?260:340)+'<figcaption>ПЛАТИНА</figcaption>';
+d2.innerHTML=CARD('graphite',small?260:340)+'<figcaption>ГРАФИТ</figcaption>';
+const big=Math.round(Math.min(480,innerWidth*(small?.84:.36)));
+pStage.innerHTML=CARD('platinum',big);gStage.innerHTML=CARD('graphite',big);
+tilt(pStage,pStage.firstChild);tilt(gStage,gStage.firstChild);
+reveals();
+</script></body></html>
