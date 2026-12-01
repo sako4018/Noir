@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Marcellus&family=Michroma&family=Sofia+Sans:wght@200;300;400;600;700;800&display=swap');
+*{box-sizing:border-box}html{background:#000}body{margin:0;background:#000;color:#fff;font-family:"Sofia Sans",-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.mich{font-family:Michroma}.serif{font-family:Marcellus}
+.draw{stroke-dasharray:520;stroke-dashoffset:520;animation:draw 1.2s cubic-bezier(.6,0,.2,1) forwards}
+.d1{animation-delay:.3s}.d2{animation-delay:.7s}.d3{animation-delay:1.1s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fade{opacity:0;transform:translateY(12px);animation:fade 1.2s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes fade{to{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 1.4s,transform 1.4s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
+.silk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 30px;border-radius:25px;background:linear-gradient(135deg,#f3f4f6,#c9ccd1 45%,#9da1a7);color:#141416;font-weight:700;font-size:15px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 #fff;font-family:inherit}
+.btn.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.phone{position:relative;width:280px;aspect-ratio:1206/2622;border-radius:46px;padding:10px;background:linear-gradient(140deg,#6a6c70,#1c1d20 35%,#3c3d41 65%,#0e0e10);box-shadow:0 50px 100px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.14)}
+.phone img{width:100%;height:100%;border-radius:37px;display:block;object-fit:cover}
+/* card */
+.card{position:relative;width:440px;aspect-ratio:85.6/53.98;border-radius:22px;overflow:hidden;flex:none}
+.card.platinum{background:linear-gradient(118deg,#c4c7cc,#eef0f2 28%,#b6bac0 52%,#e6e8eb 74%,#a9adb3);color:#2a2b2e;box-shadow:0 50px 90px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.9)}
+.card.graphite{background:linear-gradient(130deg,#2b2c30,#121315 55%,#202125);color:#e4e4e6;box-shadow:0 50px 90px rgba(0,0,0,.85),inset 0 0 0 1px rgba(225,226,230,.38),inset 0 0 0 3px rgba(0,0,0,.6)}
+.card .cn{position:absolute;left:50%;top:50%;width:46%;transform:translate(-50%,-55%)}
+.card.platinum .cn{color:#e8e9ec;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.25)) drop-shadow(-1px -1px 0 rgba(255,255,255,.8)) drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.card.graphite .cn{color:#1d1e21;filter:drop-shadow(0 0 .6px #85858a) drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.card .lg{position:absolute;left:7%;top:10%;display:flex;align-items:center;gap:.7em;font-weight:700;letter-spacing:.45em;font-size:.03em}
+.card .tx{position:absolute;inset:0;font-size:calc(var(--w,440px)/34)}
+.card .tx .l{position:absolute;left:7%;top:10%;display:flex;align-items:center;gap:.7em;font-weight:700;letter-spacing:.45em;font-size:1em}
+.card .tx .l svg{width:1.7em}
+.card .tx .t{position:absolute;right:7%;top:11%;font-size:.7em;letter-spacing:.32em;opacity:.55}
+.card .tx .n{position:absolute;left:7%;bottom:28%;font-family:Michroma;font-size:1.55em;letter-spacing:.04em;white-space:nowrap}
+.card .tx .h{position:absolute;left:7%;bottom:11%;font-family:Marcellus;font-size:1.15em;letter-spacing:.14em}
+.card .tx .e{position:absolute;right:7%;bottom:11%;font-family:Marcellus;font-size:1.1em}
+.card.platinum .tx .n,.card.platinum .tx .h,.card.platinum .tx .e{color:#3a3b3f;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+.card.graphite .tx .n,.card.graphite .tx .h,.card.graphite .tx .e{color:#d9d9dc;text-shadow:0 -1px 0 rgba(0,0,0,.8)}
+.card .gl{position:absolute;inset:0;background:radial-gradient(circle at var(--gx,30%) var(--gy,20%),rgba(255,255,255,.5),transparent 42%);mix-blend-mode:overlay;pointer-events:none}
