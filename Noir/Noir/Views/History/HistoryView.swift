@@ -63,14 +63,7 @@ struct HistoryView: View {
                 NoirSpotlight(.quiet)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 24) {
-                            ForEach(Filter.allCases) { item in
-                                UnderlineAction(title: item.rawValue, isSelected: filter == item) {
-                                    filter = item
-                                }
-                            }
-                            Spacer()
-                        }
+                        NoirSegment(options: Filter.allCases.map { ($0, $0.rawValue) }, selection: $filter)
 
                         if days.isEmpty {
                             Text(search.isEmpty ? "Още няма история." : "Нищо не е намерено.")

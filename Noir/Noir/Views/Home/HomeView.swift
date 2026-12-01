@@ -12,6 +12,11 @@ struct HomeView: View {
     @AppStorage("hideBalances") private var hideBalances = false
 
     @State private var sheetKind: TransferKind?
+    /// Lower part: portfolio or movements (switcher variant C, 2026-11-30).
+    @State private var lower: Lower = .portfolio
+    enum Lower: Hashable { case portfolio, movements }
+    /// Coming back from Cards the cards start upright and lie down again (2026-11-30).
+    @State private var upright = false
 
     /// Sum of all accounts, converted to EUR.
     private var totalEUR: Double {
@@ -36,14 +41,47 @@ struct HomeView: View {
         }
     }
 
+    private var movements: some View {
+        VStack(spacing: 0) {
+            if transactions.isEmpty {
+                Text("Още няма движения")
+                    .font(NoirFont.secondary)
+                    .foregroundStyle(NoirColor.textSecondary)
+                    .padding(.top, 8)
+            }
+            ForEach(transactions.prefix(8)) { transaction in
+                NavigationLink {
+                    TransactionDetailView(transaction: transaction)
+                } label: {
+                    MonogramRow(transaction: transaction)
+                }
+                .buttonStyle(.plain)
+                Divider().overlay(NoirColor.divider)
+            }
+            if transactions.count > 8 {
+                NavigationLink {
+                    AllTransactionsView()
+                } label: {
+                    Text("Виж всички →")
+                        .font(NoirFont.secondary.weight(.semibold))
+                        .foregroundStyle(NoirColor.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 NoirSpotlight()
 
+                ScrollView {
                 VStack(spacing: 0) {
                     if !orderedCards.isEmpty {
-                        CardStack(cards: orderedCards, holder: CardNumber.holderName(userName))
+                        CardStack(cards: orderedCards, holder: CardNumber.holderName(userName), upright: upright,
+                                  onTap: { selectedTab = 1 })
                     }
 
                     VStack(spacing: 2) {
@@ -73,13 +111,32 @@ struct HomeView: View {
                     MoneyActions { sheetKind = $0 }
                     .padding(.top, 6)
 
-                    Spacer(minLength: 0)
-                }
-                .padding(.bottom, 200)
+                    NoirSegment(options: [(Lower.portfolio, "Портфейл"), (.movements, "Движения")],
+                                selection: $lower)
+                        .padding(.horizontal, NoirLayout.screenMargin)
+                        .padding(.top, 26)
 
-                PortfolioDrawer(onOpenInvest: { selectedTab = 2 })
+                    Group {
+                        switch lower {
+                        case .portfolio:
+                            PortfolioSection(onOpenInvest: { selectedTab = 2 })
+                        case .movements:
+                            movements
+                        }
+                    }
+                    .padding(.horizontal, NoirLayout.screenMargin)
+                    .padding(.top, 16)
+                }
+                .padding(.bottom, 110)   // floating tab bar
+                }
+                .scrollIndicators(.hidden)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .onChange(of: selectedTab) { old, new in
+                guard old == 1, new == 0 else { return }
+                upright = true
+                withAnimation(.spring(response: 0.7, dampingFraction: 0.72).delay(0.05)) { upright = false }
+            }
             .sheet(item: $sheetKind) { TransferSheet(kind: $0) }
         }
     }

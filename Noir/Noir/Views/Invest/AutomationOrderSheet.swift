@@ -21,10 +21,7 @@ struct AutomationOrderSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             SheetHeader(title: "Поръчка при цена",
                         subtitle: asset.map { "\(symbol) · сега \(MoneyFormat.amount($0.price))" })
-            HStack(spacing: 22) {
-                UnderlineAction(title: "Купи", isSelected: isBuy) { isBuy = true }
-                UnderlineAction(title: "Продай", isSelected: !isBuy) { isBuy = false }
-            }
+            NoirSegment(options: [(true, "Купи"), (false, "Продай")], selection: $isBuy)
             Text(isBuy ? "Купи, когато цената падне до…" : "Продай, когато цената стигне…")
                 .font(NoirFont.body)
                 .foregroundStyle(NoirColor.textPrimary)
